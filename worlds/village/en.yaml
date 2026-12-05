@@ -1,0 +1,72 @@
+title: The Angry Sea Spirit
+intro: >-
+  The sea spirit is angry, and the tide is rising. Tonight, a small band of heroes
+  must save their fishing village before the water swallows it.
+
+heroes:
+  warrior: { name: Warrior, icon: "⚔️", description: "Strong and brave. Power: stop a friend losing a heart." }
+  trickster: { name: Trickster, icon: "🗡️", description: "Quick and sly. Power: roll twice, keep the better." }
+  healer: { name: Healer, icon: "🌿", description: "Calm and kind. Power: restore a heart." }
+  seer: { name: Seer, icon: "🔮", description: "Sharp and watchful. Power: get one true clue." }
+
+items:
+  temple_key: Temple key
+flags:
+  bell_rung: The watchtower bell has been rung
+  shrine_found: The hidden shrine has been found
+  gate_closed: The spirit's gate is closed
+npcs:
+  fisherman: Old fisherman
+  ferryman: Ferryman
+  spirit: Sea spirit
+lore:
+  carving: The carving shows the gate opened when the village broke an old promise to the sea.
+
+scenes:
+  - id: village
+    title: The Fishing Village
+    goal: Warn the villagers
+    situation: >-
+      Night falls. The sea is rising fast and the villagers are asleep. A watchtower
+      bell stands at the edge of the harbour, and an old fisherman's hut sits by the docks.
+    ideas:
+      - Climb the watchtower and ring the bell
+      - Run door to door shouting a warning
+      - Search the fisherman's hut
+    seerClue: The fisherman hides something old under his nets.
+
+  - id: forest
+    title: The Whispering Forest
+    goal: Find the way to the sea cave
+    situation: >-
+      The villagers flee inland, but the path to the sea cave runs through a dark
+      forest. The trails twist, and a ferryman waits by a misty river.
+    ideas:
+      - Follow the sound of the waves
+      - Ask the ferryman for the way
+      - Look for markings on the trees
+    seerClue: Stone steps behind the waterfall lead to a hidden shrine.
+
+  - id: cave
+    title: The Sea Cave
+    goal: Learn why the spirit is angry
+    situation: >-
+      Waves crash into a cave full of glowing shells. Deep inside, an old carving
+      covers the wall, and the water whispers in a voice that is not quite human.
+    ideas:
+      - Read the carving on the wall
+      - Call out to the spirit
+      - Light a torch and explore deeper
+    seerClue: The carving shows the gate was opened by a broken promise.
+
+  - id: gate
+    title: The Spirit's Gate
+    goal: Close the gate
+    situation: >-
+      At the back of the cave a stone gate stands open, and the sea pours through it.
+      The spirit rises from the foam, waiting to see what you will do.
+    ideas:
+      - Use the temple key on the gate
+      - Push the gate closed with all your strength
+      - Apologise to the spirit for the broken promise
+    seerClue: The key turns only for someone who speaks the old promise.

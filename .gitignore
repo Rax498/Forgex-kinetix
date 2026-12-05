@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+data/
+*.log
+*.jsonl
+.agents/
+.claude/
+skills-lock.json
+*.pdf
+# separate repo
+Forgex-docs/

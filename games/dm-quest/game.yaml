@@ -1,0 +1,20 @@
+# D&D-style quest. Numbers only; all text lives in worlds/<world>/<lang>.yaml.
+id: dm-quest
+world: village
+theme: dungeon       # UI look; see apps/web/src/themes.css
+playScenes: 2        # demo: 2; full game: 4
+maxPlayers: 5
+heroes:
+  warrior: { ability: strength }
+  trickster: { ability: agility }
+  healer: { ability: spirit }
+  seer: { ability: wits }
+rules:
+  dieSides: 20
+  strongBonus: 3
+  helpBonus: 2
+  needed: { easy: 6, medium: 10, hard: 14 }
+  tideExtra: 4         # tide limit = players + tideExtra
+  goalSuccesses: 2     # successful rolls needed per scene
+  turnSeconds: 30
+  successScore: 2
