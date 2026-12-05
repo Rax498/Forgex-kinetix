@@ -171,7 +171,7 @@ in the agent prompt.
 **Fallback:** browser speech and text, then "Reconnect voice" with the current summary.
 
 ## 2.6 Test call: do this before building voice **[test]**
-**Results 5 Dec night:** `/webCall` gives a token; the agent fetches our config webhook by POST right away (before thebrowser joins); call events arrive with our `metadata`. Built: `apps/server/src/voice/heykoala.ts` (Sarvam STT/TTS from thelanguage file, tool `submit_answer`), laptop panel `apps/web/src/host/VoicePanel.tsx`. Still to test with a real voice: 2-5, 7.
+**Results 5 Dec night:** `/webCall` gives a token; the agent fetches our config webhook by POST right away (before the browser joins); call events arrive with our `metadata`. Built: `apps/server/src/voice/heykoala.ts` (Sarvam STT/TTS from the language file, tool `submit_answer`), laptop panel `apps/web/src/host/VoicePanel.tsx`. Still to test with a real voice: 2-5, 7.
 Needs a public HTTPS address before deployment: use a tunnel (cloudflared or ngrok). Also needs a tiny
 browser page that joins with the LiveKit token.
 
