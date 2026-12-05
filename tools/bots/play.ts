@@ -1,6 +1,7 @@
 // Plays a full session over WebSocket like real devices: 1 host + N phones.
 // Usage: npx tsx tools/bots/play.ts [gameId] [players] [url]
 //   e.g. npx tsx tools/bots/play.ts fire-safety 3
+//        npx tsx tools/bots/play.ts placement-gd 3
 //        npx tsx tools/bots/play.ts dm-quest 3 wss://abc.ngrok-free.dev/ws
 import WebSocket from 'ws';
 import type { HostView, Intent, PlayerView, ServerMessage } from '@app/shared';
@@ -10,8 +11,26 @@ const N = Number(process.argv[3] ?? 3);
 const URL = process.argv[4] ?? 'ws://localhost:5173/ws';
 const HEROES = ['warrior', 'trickster', 'seer', 'healer'];
 const QUEST_IDEAS = ['ring the bell', 'search the hut', 'climb the tower', 'follow the waves', 'ask the ferryman'];
-// Realistic answers for the fire-safety example: the last bot always gives a poor answer.
+// Realistic answers for the example packs: the last bot always gives a poor answer.
 const TALK_ANSWERS: [RegExp, string][] = [
+  // scrim-briefing
+  [/password|room id/i, 'I never share the room ID and password outside my squad'],
+  [/checks? ?-?in|late|on time|slot/i, 'We must check in 15 minutes before match time, a late team loses its slot to the waiting list'],
+  [/cheat|hack|script|emulator/i, 'Hacks, scripts and emulators are banned and the whole team gets banned'],
+  [/substitut|fifth|extra player|registered player/i, 'Only the 4 registered players can play, I tell the organiser about a substitute before the match starts'],
+  [/disconnect|connection|drops/i, 'The match continues and there is no rematch'],
+  [/dispute|complain|broke the rules|unfair|report/i, 'As captain I send a screenshot or recording to the organiser within 10 minutes after the match, and the organiser decides'],
+  [/mute|voice room|talking/i, 'I stay muted in the lobby voice room unless the host calls my team'],
+  // event-quiz
+  [/capital of karnataka|which city is the capital/i, 'Bengaluru'],
+  [/rajyotsava|formation day|which date/i, 'It is on 1 November'],
+  [/jog falls|which river/i, 'The Sharavathi river'],
+  [/hampi|empire/i, 'The Vijayanagara Empire'],
+  [/dance|coastal/i, 'Yakshagana'],
+  [/dasara/i, 'Mysuru'],
+  [/port|arabian/i, 'Mangaluru'],
+  [/official language/i, 'Kannada'],
+  // fire-safety
   [/charger|battery|spark|electric/i, 'I grab the CO2 extinguisher, never the water, because it is an electrical fire'],
   [/lift|elevator|alarm is ringing|floor/i, 'I do not use the goods lift, I walk to the nearest marked exit and go to the assembly point'],
   [/pallet|block|exit door|in front of/i, 'I move the pallet so the fire exit is clear and I tell my supervisor'],
@@ -20,6 +39,13 @@ const TALK_ANSWERS: [RegExp, string][] = [
 const POOR = 'I would wait and see what happens';
 const talkAnswer = (prompt: string, bot: number) =>
   bot === N - 1 ? POOR : (TALK_ANSWERS.find(([re]) => re.test(prompt))?.[1] ?? POOR);
+// Group discussion turns by round (opening, response, summary): the last bot is always off the topic.
+const GD_TURNS = [
+  'I think companies should hire for skills, because a person who can already do the job adds value from the first day. For example, many good programmers are self-taught.',
+  'I agree with the earlier speaker that skills matter most, but I want to add that a degree still shows discipline, so companies should test skills and also look at the degree.',
+  'To sum up, one side said skills show what a person can do today, and the other said degrees show discipline and basics. My final position is that skills should come first.',
+];
+const gdTurn = (round: number, bot: number) => (bot === N - 1 ? 'Umm, I like cricket a lot.' : (GD_TURNS[round - 1] ?? GD_TURNS[0]));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 function connect(onMsg: (m: ServerMessage, send: (i: Intent) => void) => void) {
@@ -60,7 +86,12 @@ for (let i = 0; i < N; i++) {
     if (v.kind === 'quest' && !v.hero && (v.phase === 'lobby' || v.phase === 'preparing')) send({ type: 'pickHero', hero: HEROES[i] });
     if (v.yourTurn && v.turn && !answered.has(v.turn.turnId)) {
       answered.add(v.turn.turnId);
-      const text = v.kind === 'quest' ? pick(QUEST_IDEAS) : talkAnswer(v.prompt?.text ?? '', i);
+      const text =
+        v.kind === 'quest'
+          ? pick(QUEST_IDEAS)
+          : v.style === 'discussion'
+            ? gdTurn(v.prompt?.index ?? 1, i)
+            : talkAnswer(v.prompt?.text ?? '', i);
       send({ type: 'act', turnId: v.turn.turnId, text, via: 'text' });
     }
   });

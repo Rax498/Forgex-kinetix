@@ -18,7 +18,7 @@ try {
 const env = process.env;
 
 export const config = {
-  appName: env.APP_NAME || 'Host Engine',
+  appName: env.APP_NAME || 'Kinetix',
   lang: env.APP_LANG || 'en',
   game: env.GAME || 'dm-quest',
   /** Optional: override the game's UI theme (for trying themes). */

@@ -7,7 +7,7 @@ import {
   WorldSchema,
   type GameSummary,
 } from '@app/shared';
-import { listGameIds, loadFile } from '../content/load';
+import { contentFile, listGameIds, loadFile } from '../content/load';
 import type { Session, SessionDeps } from '../engine/session';
 import { QuestSession } from './quest/session';
 import { TalkSession } from './talk/session';
@@ -18,12 +18,12 @@ function loadEvent(gameId: string, lang: string): (id: string, deps: SessionDeps
   switch (meta.type) {
     case 'quest': {
       const game = loadFile(QuestGameSchema, `games/${gameId}/game.yaml`);
-      const world = loadFile(WorldSchema, `worlds/${game.world}/${lang}.yaml`);
+      const world = loadFile(WorldSchema, contentFile(`worlds/${game.world}`, lang));
       return (id, deps) => new QuestSession(id, game, world, deps);
     }
     case 'talk': {
       const game = loadFile(TalkGameSchema, `games/${gameId}/game.yaml`);
-      const content = loadFile(TalkContentSchema, `games/${gameId}/${lang}.yaml`);
+      const content = loadFile(TalkContentSchema, contentFile(`games/${gameId}`, lang));
       return (id, deps) => new TalkSession(id, game, content, deps);
     }
   }
@@ -41,7 +41,7 @@ export function loadCatalog(lang: string): EventCatalog {
   for (const gameId of listGameIds()) {
     factories.set(gameId, loadEvent(gameId, lang));
     const m = loadFile(GameMetaSchema, `games/${gameId}/game.yaml`);
-    games.push({ id: m.id, type: m.type, title: m.title, description: m.description, icon: m.icon, theme: m.theme, maxPlayers: m.maxPlayers });
+    games.push({ id: m.id, type: m.type, module: m.module, title: m.title, description: m.description, icon: m.icon, theme: m.theme, maxPlayers: m.maxPlayers });
   }
   return {
     games,

@@ -4,6 +4,7 @@ import { networkInterfaces } from 'node:os';
 import { createLlm } from './ai';
 import { config } from './config';
 import { loadLanguage } from './content/load';
+import type { RoomSummary } from '@app/shared';
 import type { Session } from './engine/session';
 import { Sessions } from './engine/sessions';
 import { loadCatalog } from './events';
@@ -53,6 +54,28 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/games') {
     return json(res, 200, catalog.games);
+  }
+  // Operations screen: every room this server is running (newest first). No keys or answers.
+  if (url.pathname === '/api/rooms') {
+    const rooms: RoomSummary[] = sessions
+      .all()
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 60)
+      .map((s) => ({
+        roomId: s.id,
+        gameId: s.meta.id,
+        title: s.meta.title,
+        icon: s.meta.icon,
+        module: s.meta.module,
+        phase: s.phase,
+        players: s.players.length,
+        connected: s.players.filter((p) => p.connected).length,
+        turnName: s.turn ? (s.players.find((p) => p.id === s.turn!.playerId)?.name ?? null) : null,
+        aiStatus: s.aiStatus,
+        voice: !!s.voiceSecret,
+        createdAt: s.createdAt,
+      }));
+    return json(res, 200, rooms);
   }
   // Report download for the host: /api/rooms/ABCD/report.csv?key=<hostKey>
   const m = url.pathname.match(/^\/api\/rooms\/([A-Z]{4})\/report\.csv$/i);

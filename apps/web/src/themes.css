@@ -4,11 +4,46 @@
   so adding a theme = adding one block below. Built-in daisyUI themes also work by name.
 */
 
+/* The product look: white surfaces on warm grey, ink text, one green accent. Used by the home,
+   setup and live-rooms screens and by every live session unless the event names another theme. */
+@plugin "daisyui/theme" {
+  name: "kinetix";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f6f6f3;
+  --color-base-300: #e6e6e1;
+  --color-base-content: #1a1a18;
+  --color-primary: #0f6b4f;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1f2937;
+  --color-secondary-content: #ffffff;
+  --color-accent: #c2410c;
+  --color-accent-content: #ffffff;
+  --color-neutral: #262624;
+  --color-neutral-content: #f6f6f3;
+  --color-info: #1d6fb8;
+  --color-info-content: #ffffff;
+  --color-success: #1a7f4b;
+  --color-success-content: #ffffff;
+  --color-warning: #e9b949;
+  --color-warning-content: #1a1a18;
+  --color-error: #c0362c;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
 /* Dark fantasy: dark wood, parchment, gold, crimson. For D&D-style quests. */
 @plugin "daisyui/theme" {
   name: "dungeon";
-  default: true;
-  prefersdark: true;
+  prefersdark: false;
   color-scheme: dark;
   --color-base-100: #1b1512;
   --color-base-200: #251d18;
@@ -75,6 +110,10 @@
 }
 
 /* Per-theme extras: heading font and background. */
+[data-theme='kinetix'] {
+  --font-display: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --app-bg: #f6f6f3;
+}
 [data-theme='dungeon'] {
   --font-display: 'Cinzel', Georgia, serif;
   --app-bg: radial-gradient(ellipse at top, #3b2a1d 0%, #1b1512 65%);

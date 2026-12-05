@@ -1,6 +1,7 @@
 // Hey Koala voice on the laptop: the host's ears and voice for the whole room.
 // SDK rules (README): one HeyKoalaCall per component, events in useEffect, end() on unmount.
 import { useEffect, useState } from 'react';
+import { Ear, Mic, MicOff, Volume2 } from 'lucide-react';
 import { HeyKoalaCall, type CallStatus, type TranscriptSegment } from '@heykoalaai/client';
 import { t } from '../i18n';
 
@@ -65,8 +66,8 @@ export function VoicePanel({
   if (!active) {
     return (
       <div className="flex items-center gap-2">
-        <button className="btn btn-sm btn-secondary" onClick={start}>
-          🎙️ {t(lang, 'voice_start')}
+        <button className="btn btn-sm" onClick={start}>
+          <Mic className="size-4" aria-hidden /> {t(lang, 'voice_start')}
         </button>
         {error && <span className="text-error text-xs max-w-56">{t(lang, `error_${error}`)}</span>}
       </div>
@@ -78,17 +79,19 @@ export function VoicePanel({
   ];
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className={`badge ${tone} ${status === 'listening' ? 'animate-pulse' : ''}`}>
-        {status === 'connecting' && <span className="loading loading-dots loading-xs mr-1" />}
-        🎙️ {t(lang, `voice_status_${status}`)}
+      <span className={`badge gap-1 ${tone} ${status === 'listening' ? 'animate-pulse' : ''}`}>
+        {status === 'connecting' ? <span className="loading loading-dots loading-xs" /> : <Mic className="size-3.5" aria-hidden />}
+        {t(lang, `voice_status_${status}`)}
       </span>
       {(heard || said) && (
-        <span className="text-xs opacity-80 max-w-80 truncate" title={`${heard?.text ?? ''} / ${said?.text ?? ''}`}>
-          {status === 'speaking' ? `🔊 ${said?.text ?? ''}` : `👂 ${heard?.text ?? ''}`}
+        <span className="flex max-w-80 items-center gap-1 text-xs opacity-80" title={`${heard?.text ?? ''} / ${said?.text ?? ''}`}>
+          {status === 'speaking' ? <Volume2 className="size-3.5 shrink-0" aria-hidden /> : <Ear className="size-3.5 shrink-0" aria-hidden />}
+          <span className="truncate">{status === 'speaking' ? (said?.text ?? '') : (heard?.text ?? '')}</span>
         </span>
       )}
       <button className="btn btn-xs" onClick={() => call.toggleMute()}>
-        {muted ? `🔇 ${t(lang, 'voice_unmute')}` : t(lang, 'voice_mute')}
+        {muted ? <MicOff className="size-3.5" aria-hidden /> : <Mic className="size-3.5" aria-hidden />}
+        {t(lang, muted ? 'voice_unmute' : 'voice_mute')}
       </button>
       <button className="btn btn-xs btn-error btn-outline" onClick={() => call.end()}>
         {t(lang, 'voice_stop')}

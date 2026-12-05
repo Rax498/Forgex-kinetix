@@ -1,0 +1,14 @@
+# Event Host: a quiz round for an event audience. The organiser pastes facts (about the event, the
+# company, the college or any theme) and the AI quizmaster asks each person a question from them.
+id: event-quiz
+module: event
+type: talk
+title: Live Quiz Round
+description: The AI quizmaster asks each person a question from your facts, checks the answer and keeps score.
+icon: trophy
+theme: kinetix
+maxPlayers: 12
+prompts: 6
+turnSeconds: 30
+passPercent: 50
+points: { correct: 2, partly: 1, wrong: 0 }

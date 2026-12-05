@@ -1,5 +1,6 @@
 // Answer box for phones: type, or tap 🎤 to speak (where the browser supports it).
 import { useState } from 'react';
+import { Lightbulb, Mic, Send } from 'lucide-react';
 import { pack, t } from '../i18n';
 import { useSpeech } from '../speech';
 
@@ -33,10 +34,10 @@ export function AnswerBox({
     <div className="space-y-3">
       {ideas.length > 0 && (
         <>
-          <div className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'ideas')}</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-base-content/60">{t(lang, 'ideas')}</div>
           {ideas.map((idea) => (
             <button key={idea} className="btn btn-outline btn-secondary btn-sm btn-block justify-start h-auto py-2 text-left normal-case" onClick={() => setText(idea)}>
-              💡 {idea}
+              <Lightbulb className="size-4 shrink-0" aria-hidden /> {idea}
             </button>
           ))}
         </>
@@ -53,15 +54,15 @@ export function AnswerBox({
       <div className="flex gap-2">
         {speech.supported && (
           <button
-            className={`btn btn-lg ${speech.listening ? 'btn-error animate-pulse' : 'btn-secondary'}`}
+            className={`btn btn-lg btn-square ${speech.listening ? 'btn-error animate-pulse' : ''}`}
             onClick={speech.listening ? speech.stop : speech.start}
             aria-label={t(lang, 'speak')}
           >
-            🎤
+            <Mic className="size-6" aria-hidden />
           </button>
         )}
         <button className="btn btn-primary btn-lg flex-1" onClick={submit} disabled={!text.trim() || speech.listening}>
-          {sendLabel}
+          {sendLabel} <Send className="size-5" aria-hidden />
         </button>
       </div>
       {speech.listening && <div className="text-sm text-center opacity-70">{t(lang, 'listening')}</div>}

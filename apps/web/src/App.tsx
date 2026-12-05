@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { ArrowRight, ClipboardCheck, FileText, LogIn, Mic, Radio } from 'lucide-react';
 import { Host } from './host/Host';
+import { Ops } from './host/Ops';
 import { t } from './i18n';
 import { Player } from './player/Player';
-import { useTheme } from './ui';
+import { AppBar, Card, Label, useTheme } from './ui';
 
 function useHash() {
   const [hash, setHash] = useState(location.hash);
@@ -16,46 +18,81 @@ function useHash() {
 
 function Home() {
   const [code, setCode] = useState('');
-  const [info, setInfo] = useState<{ app: string; theme: string } | null>(null);
+  const [info, setInfo] = useState<{ app: string } | null>(null);
   useEffect(() => {
     fetch('/api/health')
       .then((r) => r.json())
       .then(setInfo)
       .catch(() => {});
   }, []);
-  useTheme(info?.theme);
+  useTheme('kinetix');
+  const name = info?.app ?? 'Kinetix';
 
   return (
-    <main className="min-h-screen grid place-items-center p-6">
-      <div className="w-full max-w-md text-center space-y-8">
-        <div>
-          <h1 className="font-display text-5xl md:text-6xl font-bold text-primary drop-shadow">{info?.app ?? '…'}</h1>
-          <p className="mt-3 opacity-70">{t('en', 'home_tagline')}</p>
-        </div>
-        <div className="card bg-base-200/80 shadow-2xl border border-base-300">
-          <div className="card-body gap-4">
-            <button className="btn btn-primary btn-lg" onClick={() => (location.hash = '#/host')}>
-              🎲 {t('en', 'home_host')}
-            </button>
-            <div className="divider my-0">{t('en', 'home_or')}</div>
-            <form
-              className="join w-full"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (code.trim()) location.hash = `#/play/${code.trim().toUpperCase()}`;
-              }}
-            >
+    <main className="min-h-screen">
+      <AppBar name={name}>
+        <a className="btn btn-ghost btn-sm" href="#/ops">
+          <Radio className="size-4" aria-hidden /> {t('en', 'home_ops')}
+        </a>
+      </AppBar>
+
+      <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 md:py-16 lg:grid-cols-[1fr_380px]">
+        <section className="space-y-8">
+          <div className="space-y-4">
+            <h1 className="font-display text-4xl font-bold leading-tight md:text-5xl">{t('en', 'home_tagline')}</h1>
+            <p className="max-w-xl text-lg text-base-content/70">{t('en', 'home_sub')}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a className="btn btn-primary btn-lg" href="#/host">
+              {t('en', 'home_host')} <ArrowRight className="size-5" aria-hidden />
+            </a>
+            <a className="btn btn-outline btn-lg" href="#/ops">
+              <Radio className="size-5" aria-hidden /> {t('en', 'home_ops')}
+            </a>
+          </div>
+          {/* How it works: one job, three steps. */}
+          <ol className="grid gap-3 sm:grid-cols-3">
+            {[FileText, Mic, ClipboardCheck].map((Icon, i) => (
+              <li key={i} className="space-y-2 rounded-box border border-base-300 bg-base-100 p-4">
+                <span className="grid size-10 place-items-center rounded-field bg-primary/10 text-primary">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <div className="font-bold">{t('en', `home_step${i + 1}`)}</div>
+                <div className="text-sm text-base-content/70">{t('en', `home_step${i + 1}_hint`)}</div>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm text-base-content/60">{t('en', 'home_also')}</p>
+        </section>
+
+        <Card>
+          <form
+            className="card-body gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (code.trim()) location.hash = `#/play/${code.trim().toUpperCase()}`;
+            }}
+          >
+            <div>
+              <h2 className="font-display text-xl font-bold">{t('en', 'home_join_title')}</h2>
+              <p className="text-sm text-base-content/70">{t('en', 'home_join_hint')}</p>
+            </div>
+            <label className="space-y-1">
+              <Label>{t('en', 'home_code')}</Label>
               <input
-                className="input join-item flex-1 uppercase tracking-[0.3em] text-center font-display"
+                className="input input-lg w-full text-center font-mono text-2xl uppercase tracking-[0.4em]"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder={t('en', 'home_code')}
+                placeholder="ABCD"
                 maxLength={4}
+                autoCapitalize="characters"
               />
-              <button className="btn btn-secondary join-item">{t('en', 'home_join')}</button>
-            </form>
-          </div>
-        </div>
+            </label>
+            <button className="btn btn-secondary btn-lg" disabled={code.trim().length < 4}>
+              <LogIn className="size-5" aria-hidden /> {t('en', 'home_join')}
+            </button>
+          </form>
+        </Card>
       </div>
     </main>
   );
@@ -64,6 +101,7 @@ function Home() {
 export function App() {
   const [route, roomId] = useHash().replace(/^#\/?/, '').split('/');
   if (route === 'host') return <Host />;
+  if (route === 'ops') return <Ops />;
   if (route === 'play' && roomId) return <Player roomId={roomId.toUpperCase()} />;
   return <Home />;
 }

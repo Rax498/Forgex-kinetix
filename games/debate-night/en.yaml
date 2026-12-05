@@ -1,0 +1,19 @@
+# Default topic (the host can paste any topic when creating a session).
+material: |
+  Are movies better in a theatre than at home on a phone or TV?
+
+# Used only if the AI is offline: a ready debate on the topic above.
+fallback:
+  title: Are movies better in a theatre than at home on a phone or TV?
+  briefing: >-
+    Welcome to Debate Night! Tonight's topic: are movies better in a theatre than at home on a phone or TV?
+    Everyone speaks in turn in each round, and I will tell you how your point landed.
+  prompts:
+    - text: Pick a side and tell us why, in a few sentences.
+      expected:
+        - Picks a clear side
+        - Gives a reason or an example
+    - text: Answer a point someone else made, then give your closing line.
+      expected:
+        - Answers another speaker's point
+        - Ends with a clear closing line

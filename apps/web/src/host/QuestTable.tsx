@@ -1,5 +1,6 @@
 // Host screen while a quest is played.
 import type { QuestHostView } from '@app/shared';
+import { ScrollText, SkipForward } from 'lucide-react';
 import { useCountdown } from '../connection';
 import { t } from '../i18n';
 import { Card, Countdown, PlayerChip, RollCard, SceneCard, StoryLog, TideMeter } from '../ui';
@@ -16,7 +17,9 @@ export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onS
         <SceneCard view={view} />
         <Card>
           <div className="card-body">
-            <h3 className="text-xs uppercase tracking-widest opacity-60">📜 {t(lang, 'story')}</h3>
+            <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-base-content/60">
+              <ScrollText className="size-4" aria-hidden /> {t(lang, 'story')}
+            </h3>
             <StoryLog lines={view.log} />
           </div>
         </Card>
@@ -41,7 +44,7 @@ export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onS
                     </div>
                   ) : (
                     <button className="btn btn-ghost btn-xs mt-1" onClick={onSkip}>
-                      ⏭ {t(lang, 'skip')}
+                      <SkipForward className="size-3.5" aria-hidden /> {t(lang, 'skip')}
                     </button>
                   )}
                 </div>

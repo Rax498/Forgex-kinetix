@@ -55,6 +55,7 @@ const MAX_LOG = 50;
 
 export abstract class Session<P extends BasePlayer = BasePlayer> {
   readonly hostKey = randomUUID();
+  readonly createdAt = Date.now();
   /** 'preparing' -> 'lobby' -> event phases -> 'ended'. */
   phase = 'preparing';
   players: P[] = [];

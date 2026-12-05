@@ -20,6 +20,11 @@ export function loadFile<T>(schema: z.ZodType<T>, file: string): T {
 
 export const loadLanguage = (code: string): Language => loadFile(LanguageSchema, `languages/${code}.json`);
 
+/** A content folder's file for a language; English is used until that language's file is written. */
+export function contentFile(dir: string, lang: string): string {
+  return existsSync(path.join(ROOT, dir, `${lang}.yaml`)) ? `${dir}/${lang}.yaml` : `${dir}/en.yaml`;
+}
+
 /** Folder names under games/ that contain a game.yaml. */
 export function listGameIds(): string[] {
   const dir = path.join(ROOT, 'games');

@@ -1,0 +1,33 @@
+# Default material (the organiser can paste their own lobby rules when creating a session).
+material: |
+  Scrim lobby rules
+  1. Teams must check in 15 minutes before match time. A team that is late loses its slot to the waiting list.
+  2. The room ID and password go only to registered captains. Never share them outside your squad.
+  3. Hacks, scripts and emulators are banned. If one player cheats, the whole team is banned.
+  4. Only the 4 registered players may play. Tell the organiser about a substitute before the match starts.
+  5. If a player disconnects, the match continues. There is no rematch.
+  6. For a dispute, the captain sends a screenshot or recording to the organiser within 10 minutes after the match. The organiser's decision is final.
+  7. Stay muted in the lobby voice room unless the host calls your team.
+
+# Used only if the AI is offline: a ready session built from the rules above.
+fallback:
+  title: Scrim Lobby Briefing
+  briefing: >-
+    Welcome, captains! Before the room opens, I will check in each team and ask one quick question
+    about tonight's rules. Answer in a sentence or two.
+  prompts:
+    - text: Your squad is still waiting for one player and match time is 10 minutes away. What happens if your team checks in late?
+      expected:
+        - Teams must check in 15 minutes before match time
+        - A late team loses its slot to the waiting list
+    - text: A friend from another squad asks you for tonight's room ID and password. What do you do?
+      expected:
+        - Do not share the room ID and password outside your squad
+    - text: One of your players loses connection in the middle of the match. What can your team expect?
+      expected:
+        - The match continues
+        - There is no rematch
+    - text: You believe another team broke the rules during the match. How do you raise it?
+      expected:
+        - The captain sends a screenshot or recording to the organiser
+        - Within 10 minutes after the match

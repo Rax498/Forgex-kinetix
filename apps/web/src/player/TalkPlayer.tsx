@@ -1,8 +1,9 @@
 // Phone screen for a talk session: wait, answer your situation, see feedback, see your result.
 import type { TalkPlayerView } from '@app/shared';
+import { Hand } from 'lucide-react';
 import { useCountdown } from '../connection';
 import { t } from '../i18n';
-import { Card, Countdown, VerdictBadge } from '../ui';
+import { Card, Countdown, VerdictBadge, talkKey } from '../ui';
 import { AnswerBox } from './AnswerBox';
 
 export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text: string, via: 'voice' | 'text') => void }) {
@@ -13,7 +14,9 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
     return (
       <Card>
         <div className="card-body items-center text-center gap-3">
-          <div className="text-5xl">👋</div>
+          <span className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
+            <Hand className="size-7" aria-hidden />
+          </span>
           <h2 className="font-display text-2xl font-bold text-primary">{view.title}</h2>
           {view.briefing && <p className="opacity-80">{view.briefing}</p>}
           <p className="opacity-70">
@@ -35,13 +38,13 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
               <div className="text-center">
                 <div className="text-5xl font-bold">{myResult.percent}%</div>
                 <span className={`badge badge-lg mt-2 ${myResult.passed ? 'badge-success' : 'badge-error'}`}>
-                  {t(lang, myResult.passed ? 'passed' : 'retrain')}
+                  {t(lang, talkKey(view.style, myResult.passed ? 'passed' : 'retrain'))}
                 </span>
               </div>
               {myResult.answers.map((a, i) => (
-                <div key={i} className="bg-base-300/60 rounded-box p-3 space-y-1">
+                <div key={i} className="space-y-1 rounded-box border border-base-300 bg-base-200 p-3">
                   <div className="text-sm opacity-70">{a.prompt}</div>
-                  <VerdictBadge verdict={a.verdict} lang={lang} />
+                  <VerdictBadge verdict={a.verdict} lang={lang} style={view.style} />
                   <div className="text-sm">{a.feedback}</div>
                 </div>
               ))}
@@ -60,10 +63,13 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
         <Card className={view.yourTurn ? 'border-2 border-primary' : ''}>
           <div className="card-body p-4 gap-3">
             <div className="flex items-center justify-between">
-              <span className="badge badge-primary">{t(lang, 'talk_situation', { index: prompt.index, total: prompt.total })}</span>
+              <span className="badge badge-primary">
+                {t(lang, talkKey(view.style, 'talk_situation'), { index: prompt.index, total: prompt.total })}
+              </span>
               {view.yourTurn && <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />}
             </div>
-            {view.yourTurn && <h2 className="font-display text-2xl font-bold text-primary">✨ {t(lang, 'your_turn')}</h2>}
+            {view.yourTurn && <h2 className="font-display text-2xl font-bold text-primary">{t(lang, 'your_turn')}</h2>}
+            {view.style === 'discussion' && <div className="font-bold text-primary">{view.title}</div>}
             <p className="text-lg leading-snug">{prompt.text}</p>
             {view.yourTurn && (
               <AnswerBox lang={lang} placeholder={t(lang, 'answer_placeholder')} sendLabel={t(lang, 'send')} onSend={onAct} />
@@ -87,7 +93,7 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
         <Card>
           <div className="card-body p-4 gap-2 animate-rise">
             <div className="flex items-center gap-2">
-              <VerdictBadge verdict={lastCheck.verdict} lang={lang} />
+              <VerdictBadge verdict={lastCheck.verdict} lang={lang} style={view.style} />
               <span className="font-bold">{lastCheck.playerName}</span>
             </div>
             <p className="leading-relaxed">{lastCheck.feedback}</p>

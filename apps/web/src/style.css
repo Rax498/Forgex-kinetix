@@ -5,6 +5,7 @@
 @import './themes.css';
 
 body {
+  font-family: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   min-height: 100vh;
   background: var(--app-bg, var(--color-base-100));
   background-attachment: fixed;
@@ -12,6 +13,7 @@ body {
 
 .font-display {
   font-family: var(--font-display, inherit);
+  letter-spacing: -0.01em;
 }
 
 /* Dice result pops in. */

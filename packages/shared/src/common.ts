@@ -4,23 +4,46 @@ import { z } from 'zod';
 export const EVENT_TYPES = ['quest', 'talk'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
+/** Host modules: the same engine, set up for a kind of room. Shown as groups on the host's first screen. */
+export const MODULES = ['learning', 'social', 'gaming', 'event'] as const;
+export type Module = (typeof MODULES)[number];
+
 const Text = z.string().trim().min(1);
 
 /** Common fields of games/<id>/game.yaml. Each event type extends this. */
 export const GameMetaSchema = z.object({
   id: z.string(),
   type: z.enum(EVENT_TYPES),
+  module: z.enum(MODULES).default('event'),
   title: Text,
   description: Text,
-  icon: z.string().default('🎲'),
+  /** An icon name from apps/web/src/icons.tsx. */
+  icon: z.string().default('dices'),
   /** UI theme name, defined in apps/web/src/themes.css (or a built-in daisyUI theme). */
-  theme: z.string().default('dungeon'),
+  theme: z.string().default('kinetix'),
   maxPlayers: z.number().int().min(1).default(8),
 });
 export type GameMeta = z.infer<typeof GameMetaSchema>;
 
 /** What GET /api/games returns for the host's event picker. */
-export type GameSummary = Pick<GameMeta, 'id' | 'type' | 'title' | 'description' | 'icon' | 'theme' | 'maxPlayers'>;
+export type GameSummary = Pick<GameMeta, 'id' | 'type' | 'module' | 'title' | 'description' | 'icon' | 'theme' | 'maxPlayers'>;
+
+/** One live room, as GET /api/rooms lists it for the operations screen. No keys or answers. */
+export interface RoomSummary {
+  roomId: string;
+  gameId: string;
+  title: string;
+  icon: string;
+  module: Module;
+  phase: string;
+  players: number;
+  connected: number;
+  /** Whose turn it is now, if any. */
+  turnName: string | null;
+  aiStatus: AiStatus;
+  voice: boolean;
+  createdAt: number;
+}
 
 /** languages/<code>.json: everything that changes with the language. */
 export const LanguageSchema = z.object({

@@ -2,15 +2,17 @@
 // Usage:
 //   npx tsx tools/ai-check.ts quest ["what the player says"]
 //   npx tsx tools/ai-check.ts talk  ["an answer to the first situation"]
+//   npx tsx tools/ai-check.ts gd    [language code, e.g. kn] ["a turn"]   (group discussion: topic, rounds, two turns)
 import { QuestGameSchema, TalkContentSchema, TalkGameSchema, WorldSchema } from '@app/shared';
 import { createLlm, runTask, type AiTask } from '../apps/server/src/ai';
 import { config } from '../apps/server/src/config';
-import { loadFile, loadLanguage } from '../apps/server/src/content/load';
+import { contentFile, loadFile, loadLanguage } from '../apps/server/src/content/load';
 import { ruleTask } from '../apps/server/src/events/quest/ai';
 import { buildPackTask, checkAnswerTask } from '../apps/server/src/events/talk/ai';
 
 const [mode = 'quest', arg] = process.argv.slice(2);
-const lang = loadLanguage(config.lang);
+const langCode = mode === 'gd' && arg ? arg : config.lang;
+const lang = loadLanguage(langCode);
 const llm = createLlm(config.llm);
 console.log(`provider: ${llm.name}  effort: ${config.aiEffort}\n`);
 
@@ -24,7 +26,7 @@ async function timed<T>(task: AiTask<T>, timeoutMs = config.aiTimeoutMs) {
 try {
   if (mode === 'quest') {
     const game = loadFile(QuestGameSchema, 'games/dm-quest/game.yaml');
-    const world = loadFile(WorldSchema, `worlds/${game.world}/${config.lang}.yaml`);
+    const world = loadFile(WorldSchema, contentFile(`worlds/${game.world}`, langCode));
     const s = world.scenes[0];
     const words = arg ?? 'I climb the watchtower and ring the bell as hard as I can';
     console.log(`player: "${words}"`);
@@ -48,7 +50,7 @@ try {
     console.log(JSON.stringify(ruling, null, 2));
   } else if (mode === 'talk') {
     const game = loadFile(TalkGameSchema, 'games/fire-safety/game.yaml');
-    const content = loadFile(TalkContentSchema, `games/fire-safety/${config.lang}.yaml`);
+    const content = loadFile(TalkContentSchema, contentFile('games/fire-safety', langCode));
     const pack = await timed(buildPackTask(content.material, game.prompts, lang, content.fallback), 90_000);
     console.log(JSON.stringify(pack, null, 2));
     const first = pack.prompts[0];
@@ -59,8 +61,35 @@ try {
       );
       console.log(JSON.stringify(check, null, 2));
     }
+  } else if (mode === 'gd') {
+    const game = loadFile(TalkGameSchema, 'games/placement-gd/game.yaml');
+    const content = loadFile(TalkContentSchema, contentFile('games/placement-gd', langCode));
+    console.log(`language: ${lang.voice.name}`);
+    const pack = await timed(buildPackTask(content.material, game.prompts, lang, content.fallback, 'discussion'), 90_000);
+    console.log(JSON.stringify(pack, null, 2));
+    const round = pack.prompts[0];
+    // One reasoned turn and one off-topic turn. (English turns also show that mixed-language speech is judged.)
+    const strong =
+      process.argv[4] ??
+      'I think companies should hire for skills, because a person who can already do the job adds value from day one. Many good programmers are self-taught.';
+    for (const answer of [strong, 'Umm, I like cricket a lot.']) {
+      console.log(`
+turn: "${answer}"`);
+      const check = await timed(
+        checkAnswerTask({
+          prompt: round.text,
+          expected: round.expected,
+          answer,
+          name: 'Asha',
+          lang,
+          uncheckedLine: '',
+          discussion: { topic: pack.title, earlier: [] },
+        }),
+      );
+      console.log(JSON.stringify(check, null, 2));
+    }
   } else {
-    console.error('mode must be quest or talk');
+    console.error('mode must be quest, talk or gd');
     process.exit(1);
   }
 } catch (err) {

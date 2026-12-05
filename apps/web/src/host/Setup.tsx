@@ -1,11 +1,18 @@
 // Host's first screen: pick an event, optionally paste material, create the session with AI.
 import { useEffect, useState } from 'react';
-import type { GameSummary } from '@app/shared';
+import { ArrowRight, Check, Users } from 'lucide-react';
+import { MODULES, type GameSummary, type Module } from '@app/shared';
+import { IconTile } from '../icons';
 import { t } from '../i18n';
-import { Card, useTheme } from '../ui';
+import { AppBar, Card, Label, PageHeader, useTheme } from '../ui';
+import { MODULE_ICONS } from './modules';
+
+/** The product's main job. The other modules run on the same engine and sit under "More". */
+const FOCUS: Module = 'learning';
 
 export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: string, prompt: string) => void }) {
   const [games, setGames] = useState<GameSummary[]>([]);
+  const [app, setApp] = useState('Kinetix');
   const [picked, setPicked] = useState<string | null>(null);
   const [material, setMaterial] = useState('');
   const [busy, setBusy] = useState(false);
@@ -15,68 +22,120 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
       .then((r) => r.json())
       .then((list: GameSummary[]) => {
         setGames(list);
-        setPicked((p) => p ?? list[0]?.id ?? null);
+        setPicked((p) => p ?? list.find((g) => g.module === 'learning')?.id ?? list[0]?.id ?? null);
       })
+      .catch(() => {});
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((h: { app?: string }) => h.app && setApp(h.app))
       .catch(() => {});
   }, []);
 
   const game = games.find((g) => g.id === picked);
-  useTheme(game?.theme);
+  useTheme('kinetix');
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-5xl mx-auto space-y-6">
-      <h1 className="font-display text-4xl font-bold text-primary text-center">{t(lang, 'setup_title')}</h1>
+    <main className="min-h-screen">
+      <AppBar name={app} />
+      <div className="mx-auto max-w-7xl space-y-8 px-4 py-8">
+        <PageHeader title={t(lang, 'setup_title')} subtitle={t(lang, 'setup_subtitle')} />
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        {games.map((g) => (
-          <button
-            key={g.id}
-            onClick={() => setPicked(g.id)}
-            className={`card text-left border-2 transition ${
-              g.id === picked ? 'border-primary bg-primary/15 shadow-xl' : 'border-base-300 bg-base-200/80'
-            }`}
-          >
-            <div className="card-body p-5 gap-2">
-              <div className="text-4xl">{g.icon}</div>
-              <div className="font-display text-xl font-bold">{g.title}</div>
-              <div className="text-sm opacity-75">{g.description}</div>
-              <div className="flex gap-2 mt-1">
-                <span className="badge badge-neutral badge-sm">{t(lang, `type_${g.type}`)}</span>
-                <span className="badge badge-ghost badge-sm">{t(lang, 'max_players', { n: g.maxPlayers })}</span>
-              </div>
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {game && (
-        <Card>
-          <div className="card-body gap-4">
-            {game.type === 'talk' && (
-              <label className="flex flex-col gap-2">
-                <span className="font-bold">{t(lang, 'setup_material')}</span>
-                <textarea
-                  className="textarea w-full min-h-40 text-base"
-                  value={material}
-                  onChange={(e) => setMaterial(e.target.value)}
-                  placeholder={t(lang, 'setup_material_hint')}
-                  maxLength={4000}
-                />
-              </label>
-            )}
-            <button
-              className="btn btn-primary btn-lg self-end"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                onCreate(game.id, material);
-              }}
-            >
-              ✨ {t(lang, 'setup_create')}
-            </button>
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-8">
+            {[true, false].map((main) => {
+              const groups = MODULES.filter((m) => (m === FOCUS) === main && games.some((g) => g.module === m)).map((m) => {
+              const ModuleIcon = MODULE_ICONS[m];
+              return (
+                <section key={m} className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-x-2">
+                    <ModuleIcon className="size-5 text-primary" aria-hidden />
+                    <h2 className="font-display text-lg font-bold">{t(lang, `module_${m}`)}</h2>
+                    <span className="text-sm text-base-content/60">{t(lang, `module_${m}_hint`)}</span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {games
+                      .filter((g) => g.module === m)
+                      .map((g) => {
+                        const on = g.id === picked;
+                        return (
+                          <button
+                            key={g.id}
+                            onClick={() => setPicked(g.id)}
+                            aria-pressed={on}
+                            className={`flex items-start gap-3 rounded-box border bg-base-100 p-4 text-left transition ${
+                              on ? 'border-primary ring-2 ring-primary/30' : 'border-base-300 hover:border-base-content/30'
+                            }`}
+                          >
+                            <IconTile name={g.icon} />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="flex-1 font-bold">{g.title}</span>
+                                {on && <Check className="size-5 text-primary" aria-hidden />}
+                              </div>
+                              <p className="text-sm text-base-content/70">{g.description}</p>
+                              <div className="flex items-center gap-1 text-xs text-base-content/60">
+                                <Users className="size-3.5" aria-hidden /> {t(lang, 'max_players', { n: g.maxPlayers })}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </section>
+              );
+              });
+              if (groups.length === 0) return null;
+              return main ? (
+                groups
+              ) : (
+                <details key="more" className="group" open={!!game && game.module !== FOCUS}>
+                  <summary className="cursor-pointer border-t border-base-300 pt-6 font-bold text-base-content/70">
+                    {t(lang, 'setup_more')}
+                  </summary>
+                  <div className="mt-6 space-y-8">{groups}</div>
+                </details>
+              );
+            })}
           </div>
-        </Card>
-      )}
+
+          {game && (
+            <Card className="lg:sticky lg:top-20">
+              <div className="card-body gap-4">
+                <div className="flex items-center gap-3">
+                  <IconTile name={game.icon} />
+                  <div className="min-w-0">
+                    <Label>{t(lang, 'setup_selected')}</Label>
+                    <div className="truncate font-bold">{game.title}</div>
+                  </div>
+                </div>
+                {game.type === 'talk' && (
+                  <label className="space-y-1">
+                    <Label>{t(lang, 'setup_material')}</Label>
+                    <textarea
+                      className="textarea min-h-44 w-full text-base"
+                      value={material}
+                      onChange={(e) => setMaterial(e.target.value)}
+                      placeholder={t(lang, 'setup_material_hint')}
+                      maxLength={4000}
+                    />
+                  </label>
+                )}
+                <button
+                  className="btn btn-primary btn-lg"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    onCreate(game.id, material);
+                  }}
+                >
+                  {busy ? <span className="loading loading-spinner loading-sm" /> : null}
+                  {t(lang, 'setup_create')} <ArrowRight className="size-5" aria-hidden />
+                </button>
+              </div>
+            </Card>
+          )}
+        </div>
+      </div>
     </main>
   );
 }

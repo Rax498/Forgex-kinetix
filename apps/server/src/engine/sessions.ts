@@ -17,6 +17,10 @@ export class Sessions {
     return session;
   }
 
+  all(): Session[] {
+    return [...this.sessions.values()];
+  }
+
   get(id: string): Session | undefined {
     return this.sessions.get(id.toUpperCase());
   }

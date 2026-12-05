@@ -64,10 +64,10 @@ export function QuestPlayer({
         <div className="card bg-base-200/90 border-2 border-primary shadow-2xl animate-rise">
           <div className="card-body p-4 gap-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-primary">✨ {t(lang, 'your_turn')}</h2>
+              <h2 className="font-display text-2xl font-bold text-primary">{t(lang, 'your_turn')}</h2>
               <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />
             </div>
-            <AnswerBox lang={lang} placeholder={t(lang, 'action_placeholder')} sendLabel={`🎲 ${t(lang, 'send')}`} ideas={view.ideas} onSend={onAct} />
+            <AnswerBox lang={lang} placeholder={t(lang, 'action_placeholder')} sendLabel={t(lang, 'send')} ideas={view.ideas} onSend={onAct} />
           </div>
         </div>
       ) : (
@@ -82,7 +82,7 @@ export function QuestPlayer({
       )}
       {lastNarration && !view.yourTurn && (
         <Card>
-          <div className="card-body p-4 italic leading-relaxed animate-rise">📜 {lastNarration}</div>
+          <div className="card-body p-4 italic leading-relaxed animate-rise">{lastNarration}</div>
         </Card>
       )}
       <RollCard view={view} compact />

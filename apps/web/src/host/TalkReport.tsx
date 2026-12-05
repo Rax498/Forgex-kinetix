@@ -1,7 +1,8 @@
 // End of a talk session: the organiser's report, with a CSV download.
 import type { TalkHostView } from '@app/shared';
+import { ClipboardList, Download } from 'lucide-react';
 import { t } from '../i18n';
-import { Card, VerdictBadge } from '../ui';
+import { Card, Label, VerdictBadge, talkKey } from '../ui';
 
 export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; hostKey: string | null; onNewGame: () => void }) {
   const { lang, report } = view;
@@ -10,10 +11,12 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
   return (
     <section className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-4xl font-bold text-primary flex-1">📋 {t(lang, 'report_title')}</h1>
+        <h1 className="flex flex-1 items-center gap-3 font-display text-3xl font-bold">
+          <ClipboardList className="size-8 text-primary" aria-hidden /> {t(lang, 'report_title')}
+        </h1>
         {csvUrl && report && (
-          <a className="btn btn-secondary" href={csvUrl}>
-            ⬇ {t(lang, 'download_csv')}
+          <a className="btn" href={csvUrl}>
+            <Download className="size-4" aria-hidden /> {t(lang, 'download_csv')}
           </a>
         )}
         <button className="btn btn-primary" onClick={onNewGame}>
@@ -28,13 +31,13 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
           <div className="grid md:grid-cols-[2fr_1fr] gap-6">
             <Card>
               <div className="card-body">
-                <h2 className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'report_summary')}</h2>
+                <Label>{t(lang, 'report_summary')}</Label>
                 <p className="text-lg leading-relaxed">{report.summary}</p>
               </div>
             </Card>
             <Card>
               <div className="card-body">
-                <h2 className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'report_weak')}</h2>
+                <Label>{t(lang, 'report_weak')}</Label>
                 {report.weakPoints.length ? (
                   <ul className="list-disc list-inside space-y-1">
                     {report.weakPoints.map((w) => (
@@ -75,13 +78,13 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                         </td>
                         <td>
                           <span className={`badge ${r.passed ? 'badge-success' : 'badge-error'}`}>
-                            {t(lang, r.passed ? 'passed' : 'retrain')}
+                            {t(lang, talkKey(view.style, r.passed ? 'passed' : 'retrain'))}
                           </span>
                         </td>
                         <td className="space-y-1">
                           {r.answers.map((a, i) => (
                             <div key={i} className="flex items-start gap-2 text-sm">
-                              <VerdictBadge verdict={a.verdict} lang={lang} />
+                              <VerdictBadge verdict={a.verdict} lang={lang} style={view.style} />
                               <span className="opacity-80">{a.answer || '—'}</span>
                             </div>
                           ))}

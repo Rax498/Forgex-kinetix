@@ -1,0 +1,14 @@
+# Gaming Host: the lobby marshal for a scrim or custom-room tournament. Each captain checks in and
+# answers one rules situation, so the organiser knows who is present and who knows the rules.
+id: scrim-briefing
+module: gaming
+type: talk
+title: Scrim Lobby Briefing
+description: The AI lobby marshal checks in each team captain and tests the match rules before the room opens.
+icon: gamepad
+theme: kinetix
+maxPlayers: 12
+prompts: 4
+turnSeconds: 45
+passPercent: 50
+points: { correct: 2, partly: 1, wrong: 0 }

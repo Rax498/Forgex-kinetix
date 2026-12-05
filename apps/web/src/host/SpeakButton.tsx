@@ -1,5 +1,6 @@
 // Laptop Speak button: hold to talk, release to send the answer for whoever's turn it is.
 import { pack, t } from '../i18n';
+import { Mic } from 'lucide-react';
 import { useSpeech } from '../speech';
 
 export function SpeakButton({ lang, playerName, onText }: { lang: string; playerName: string; onText: (text: string) => void }) {
@@ -13,7 +14,7 @@ export function SpeakButton({ lang, playerName, onText }: { lang: string; player
         onPointerUp={speech.stop}
         onPointerLeave={() => speech.listening && speech.stop()}
       >
-        🎤 {speech.listening ? t(lang, 'listening') : t(lang, 'speak_for', { name: playerName })}
+        <Mic className="size-5" aria-hidden /> {speech.listening ? t(lang, 'listening') : t(lang, 'speak_for', { name: playerName })}
       </button>
       {speech.text && <div className="text-sm italic opacity-80 text-center">“{speech.text}”</div>}
     </div>

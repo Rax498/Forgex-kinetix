@@ -1,0 +1,24 @@
+# Default topic (the organiser can paste their own topic, or notes about a company or role).
+material: |
+  Should companies hire for skills rather than college degrees?
+
+# Used only if the AI is offline: a ready discussion on the topic above.
+fallback:
+  title: Should companies hire for skills rather than college degrees?
+  briefing: >-
+    Welcome, everyone. Today's topic is: should companies hire for skills rather than college degrees?
+    Each of you will speak in turn in every round, and I will give you feedback after each turn.
+  prompts:
+    - text: Give your opening view on the topic in a few sentences, with one reason.
+      expected:
+        - Takes a clear position on the topic
+        - Gives a reason or an example
+    - text: Respond to what another speaker said. Agree or disagree with a reason, or add a new angle.
+      expected:
+        - Refers to another speaker's point
+        - Agrees or disagrees with a reason
+        - Adds a new point to the discussion
+    - text: Sum up the discussion in two or three sentences and give your final position.
+      expected:
+        - Sums up the main points from both sides
+        - States a clear final position

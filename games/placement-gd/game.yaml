@@ -1,0 +1,15 @@
+# Group discussion for campus placements: one topic, everyone speaks in every round, the AI moderator
+# scores each turn against that round's criteria. Numbers only here; text lives in en.yaml.
+id: placement-gd
+module: learning
+type: talk
+style: discussion
+title: Placement Group Discussion
+description: A mock placement GD. Everyone speaks in each round; the AI moderator gives feedback and a scorecard.
+icon: graduation-cap
+theme: kinetix
+maxPlayers: 6
+prompts: 3           # rounds: opening view, respond to others, final position
+turnSeconds: 45
+passPercent: 60
+points: { correct: 2, partly: 1, wrong: 0 }

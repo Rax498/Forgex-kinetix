@@ -1,6 +1,7 @@
 // Small UI pieces shared by screens. Only theme colours are used.
 import { useEffect, type CSSProperties } from 'react';
 import type { BaseView, LogLine, PlayerPublic, QuestView, Verdict } from '@app/shared';
+import { Backpack, Check, CircleCheck, PartyPopper, Radio, Square, Star, Target, TriangleAlert, Trophy, Waves } from 'lucide-react';
 import { t } from './i18n';
 
 /** Applies the event's theme (from the server) to the whole page. */
@@ -11,8 +12,63 @@ export function useTheme(theme: string | undefined) {
 }
 
 export const Card = ({ className = '', children }: { className?: string; children: React.ReactNode }) => (
-  <div className={`card bg-base-200/80 shadow-xl border border-base-300 ${className}`}>{children}</div>
+  <div className={`card bg-base-100 border border-base-300 shadow-sm ${className}`}>{children}</div>
 );
+
+/** Small grey label above a value or a group. */
+export const Label = ({ children }: { children: React.ReactNode }) => (
+  <div className="text-xs font-medium uppercase tracking-wide text-base-content/60">{children}</div>
+);
+
+/** The product mark and name. */
+export function Brand({ name, href = '#/' }: { name: string; href?: string }) {
+  return (
+    <a href={href} className="flex items-center gap-2 font-display text-lg font-bold">
+      <span className="grid size-8 place-items-center rounded-field bg-primary text-primary-content">
+        <Radio className="size-4" aria-hidden />
+      </span>
+      {name}
+    </a>
+  );
+}
+
+/** Top bar of every screen: brand on the left, the screen's own controls on the right. */
+export function AppBar({ name, children }: { name: string; children?: React.ReactNode }) {
+  return (
+    <header className="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
+      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
+        <Brand name={name} />
+        <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
+      </div>
+    </header>
+  );
+}
+
+export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end gap-4">
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-3xl font-bold">{title}</h1>
+        {subtitle && <p className="mt-1 text-base-content/70">{subtitle}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function Stat({ label, value, icon }: { label: string; value: React.ReactNode; icon?: React.ReactNode }) {
+  return (
+    <Card>
+      <div className="card-body flex-row items-center gap-4 p-4">
+        {icon && <span className="grid size-11 place-items-center rounded-field bg-primary/10 text-primary">{icon}</span>}
+        <div>
+          <Label>{label}</Label>
+          <div className="font-display text-3xl font-bold leading-tight">{value}</div>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 export function SceneCard({ view, compact = false }: { view: QuestView; compact?: boolean }) {
   const s = view.scene;
@@ -20,14 +76,16 @@ export function SceneCard({ view, compact = false }: { view: QuestView; compact?
   return (
     <Card>
       <div className={`card-body ${compact ? 'p-4 gap-1' : ''}`}>
-        <div className="text-xs uppercase tracking-widest opacity-60">{t(view.lang, 'scene', s)}</div>
+        <Label>{t(view.lang, 'scene', s)}</Label>
         <h2 className={`font-display font-bold text-primary ${compact ? 'text-xl' : 'text-3xl'}`}>{s.title}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="badge badge-secondary badge-outline">🎯 {s.goal}</span>
+          <span className="badge badge-secondary badge-outline gap-1">
+            <Target className="size-3.5" aria-hidden /> {s.goal}
+          </span>
           <span className="flex gap-1">
             {Array.from({ length: s.needed }, (_, i) => (
               <span key={i} className={`badge badge-sm ${i < s.successes ? 'badge-success' : 'badge-ghost'}`}>
-                {i < s.successes ? '✓' : '·'}
+                {i < s.successes ? <Check className="size-3" aria-hidden /> : ''}
               </span>
             ))}
           </span>
@@ -43,7 +101,9 @@ export function TideMeter({ view }: { view: QuestView }) {
   return (
     <div>
       <div className="flex justify-between text-sm mb-1">
-        <span>🌊 {t(view.lang, 'tide')}</span>
+        <span className="flex items-center gap-1.5">
+          <Waves className="size-4" aria-hidden /> {t(view.lang, 'tide')}
+        </span>
         <span className={danger ? 'text-error font-bold' : 'opacity-70'}>
           {value}/{limit}
         </span>
@@ -97,8 +157,8 @@ export function StoryLog({ lines, max = 8 }: { lines: LogLine[]; max?: number })
         }
         if (l.kind === 'system') {
           return (
-            <div key={l.id} className={`text-center text-sm italic text-accent ${fresh}`}>
-              ✦ {l.text} ✦
+            <div key={l.id} className={`text-center text-sm italic text-base-content/70 ${fresh}`}>
+              {l.text}
             </div>
           );
         }
@@ -126,18 +186,21 @@ export function ErrorAlert({ lang, code }: { lang?: string; code: string | null 
   if (!code) return null;
   return (
     <div role="alert" className="alert alert-error alert-soft">
-      <span>⚠️ {t(lang, `error_${code}`)}</span>
+      <TriangleAlert className="size-5" aria-hidden />
+      <span>{t(lang, `error_${code}`)}</span>
     </div>
   );
 }
 
 export function AiBadge({ view }: { view: BaseView }) {
   return view.aiStatus === 'offline' ? (
-    <span className="badge badge-warning" title={t(view.lang, 'ai_offline')}>
-      ⚠️ {t(view.lang, 'ai_offline')}
+    <span className="badge badge-warning gap-1" title={t(view.lang, 'ai_offline')}>
+      <TriangleAlert className="size-3.5" aria-hidden /> {t(view.lang, 'ai_offline')}
     </span>
   ) : (
-    <span className="badge badge-success badge-outline">✨ {t(view.lang, 'ai_ok')}</span>
+    <span className="badge badge-success badge-soft gap-1">
+      <CircleCheck className="size-3.5" aria-hidden /> {t(view.lang, 'ai_ok')}
+    </span>
   );
 }
 
@@ -145,7 +208,7 @@ export function PlayerChip({ p, lang, active = false }: { p: PlayerPublic; lang:
   return (
     <div className={`flex items-center gap-3 rounded-box p-2 ${active ? 'bg-primary/15' : ''}`}>
       <div className="avatar avatar-placeholder">
-        <div className="bg-neutral text-neutral-content w-10 rounded-full text-xl">
+        <div className="bg-neutral text-neutral-content w-10 rounded-full text-base font-bold">
           <span>{p.icon ?? p.name.slice(0, 1).toUpperCase()}</span>
         </div>
       </div>
@@ -156,14 +219,25 @@ export function PlayerChip({ p, lang, active = false }: { p: PlayerPublic; lang:
         {(p.roleName || p.items.length > 0) && (
           <div className="text-xs opacity-60 truncate">
             {p.roleName}
-            {p.items.length > 0 && ` · 🎒 ${p.items.join(', ')}`}
+            {p.items.length > 0 && (
+              <>
+                {' · '}
+                <Backpack className="inline size-3.5" aria-hidden /> {p.items.join(', ')}
+              </>
+            )}
           </div>
         )}
       </div>
-      <span className="badge badge-primary badge-outline">⭐ {p.score}</span>
+      <ScoreBadge score={p.score} />
     </div>
   );
 }
+
+export const ScoreBadge = ({ score }: { score: number }) => (
+  <span className="badge badge-primary badge-soft gap-1 font-bold">
+    <Star className="size-3.5" aria-hidden /> {score}
+  </span>
+);
 
 const VERDICT_TONE: Record<Verdict, string> = {
   correct: 'badge-success',
@@ -172,19 +246,34 @@ const VERDICT_TONE: Record<Verdict, string> = {
   skipped: 'badge-ghost',
   unchecked: 'badge-ghost',
 };
-export function VerdictBadge({ verdict, lang, big = false }: { verdict: Verdict; lang: string; big?: boolean }) {
-  return <span className={`badge ${VERDICT_TONE[verdict]} ${big ? 'badge-lg' : ''}`}>{t(lang, `verdict_${verdict}`)}</span>;
+/** Text key for a talk session: group discussions have their own wording ("gd_" keys). */
+export const talkKey = (style: 'check' | 'discussion', key: string) => (style === 'discussion' ? `gd_${key}` : key);
+
+export function VerdictBadge({
+  verdict,
+  lang,
+  big = false,
+  style = 'check',
+}: {
+  verdict: Verdict;
+  lang: string;
+  big?: boolean;
+  style?: 'check' | 'discussion';
+}) {
+  return (
+    <span className={`badge ${VERDICT_TONE[verdict]} ${big ? 'badge-lg' : ''}`}>{t(lang, talkKey(style, `verdict_${verdict}`))}</span>
+  );
 }
 
 export function ResultBanner({ view, onNewGame }: { view: BaseView; onNewGame?: () => void }) {
   const tone = view.result === 'won' || view.result === 'done' ? 'text-success' : view.result === 'lost' ? 'text-error' : '';
-  const icon = { won: '🏆', lost: '🌊', done: '🎉', stopped: '⏹️' }[view.result ?? 'stopped'];
+  const Icon = { won: Trophy, lost: Waves, done: PartyPopper, stopped: Square }[view.result ?? 'stopped'];
   return (
-    <div className="hero bg-base-200/90 rounded-box border border-base-300 shadow-2xl py-8">
+    <div className="hero bg-base-100 rounded-box border border-base-300 shadow-sm py-8">
       <div className="hero-content text-center flex-col">
-        <div className="text-7xl">{icon}</div>
+        <Icon className={`size-16 ${tone}`} aria-hidden />
         <h1 className={`font-display text-5xl font-bold ${tone}`}>{t(view.lang, `result_${view.result ?? 'stopped'}`)}</h1>
-        <div className="stats stats-vertical md:stats-horizontal shadow bg-base-300/60 mt-2">
+        <div className="stats stats-vertical md:stats-horizontal border border-base-300 mt-2">
           {[...view.players]
             .sort((a, b) => b.score - a.score)
             .map((p) => (

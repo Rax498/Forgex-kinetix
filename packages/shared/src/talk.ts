@@ -8,7 +8,12 @@ const Text = z.string().trim().min(1);
 /** games/<id>/game.yaml for type: talk. Numbers only; text lives in games/<id>/<lang>.yaml. */
 export const TalkGameSchema = GameMetaSchema.extend({
   type: z.literal('talk'),
-  /** How many prompts the AI writes for a session. */
+  /**
+   * check: each person gets their own situation, scored against the material (training).
+   * discussion: one topic, everyone speaks in every round, scored against the round's criteria (group discussion).
+   */
+  style: z.enum(['check', 'discussion']).default('check'),
+  /** How many prompts the AI writes for a session. In a discussion: how many rounds. */
   prompts: z.number().int().min(1).max(12),
   turnSeconds: z.number().int().min(10),
   /** Score needed to pass, as a percentage of the maximum. */
@@ -72,8 +77,9 @@ export interface TalkReport {
 // ---------- Views ----------
 export interface TalkView extends BaseView {
   kind: 'talk';
+  style: TalkGame['style'];
   briefing: string | null;
-  /** The prompt being answered now. */
+  /** The prompt being answered now. In a discussion, index and total count rounds. */
   prompt: { index: number; total: number; text: string } | null;
   lastCheck: TalkCheck | null;
 }

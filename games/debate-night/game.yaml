@@ -1,0 +1,15 @@
+# Social Host: a friendly debate for a hangout room. Same discussion engine as the placement GD,
+# with a lighter topic and shorter turns.
+id: debate-night
+module: social
+type: talk
+style: discussion
+title: Debate Night
+description: A friendly debate for a group of friends. Everyone speaks in each round and the AI host keeps it fair.
+icon: messages
+theme: kinetix
+maxPlayers: 8
+prompts: 2           # rounds: opening view, then respond and close
+turnSeconds: 40
+passPercent: 50
+points: { correct: 2, partly: 1, wrong: 0 }

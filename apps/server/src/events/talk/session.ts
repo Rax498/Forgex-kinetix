@@ -41,6 +41,11 @@ export class TalkSession extends Session<BasePlayer> {
     super(id, game as GameMeta, deps);
   }
 
+  /** Group discussion: one topic, every person speaks in every round. */
+  private get discussion(): boolean {
+    return this.game.style === 'discussion';
+  }
+
   protected createPlayer(base: BasePlayer): BasePlayer {
     return base;
   }
@@ -51,7 +56,7 @@ export class TalkSession extends Session<BasePlayer> {
     this.changed();
     const text = material?.trim() || this.content.material;
     this.record({ t: 'prepare', customMaterial: !!material?.trim() });
-    this.pack = await this.ai(buildPackTask(text, this.game.prompts, this.deps.lang, this.content.fallback));
+    this.pack = await this.ai(buildPackTask(text, this.game.prompts, this.deps.lang, this.content.fallback, this.game.style));
     if (this.phase === 'ended') return; // host ended it meanwhile
     this.phase = 'lobby';
     this.changed();
@@ -60,12 +65,21 @@ export class TalkSession extends Session<BasePlayer> {
   start(): void {
     if (this.phase !== 'lobby' || !this.pack) throw new GameError('game_started');
     if (this.players.length === 0) throw new GameError('need_players');
-    // Every player gets at least one prompt; with more prompts than players, turns go round.
-    const n = Math.max(this.pack.prompts.length, this.players.length);
-    this.steps = Array.from({ length: n }, (_, i) => ({
-      playerId: this.players[i % this.players.length].id,
-      promptIndex: i % this.pack!.prompts.length,
-    }));
+    const count = this.players.length;
+    if (this.discussion) {
+      // Everyone speaks in every round; a different person opens each round.
+      this.steps = this.pack.prompts.flatMap((_, round) =>
+        this.players.map((_, k) => ({ playerId: this.players[(k + round) % count].id, promptIndex: round })),
+      );
+    } else {
+      // Every player gets at least one prompt; with more prompts than players, turns go round.
+      const total = Math.max(this.pack.prompts.length, count);
+      this.steps = Array.from({ length: total }, (_, i) => ({
+        playerId: this.players[i % count].id,
+        promptIndex: i % this.pack!.prompts.length,
+      }));
+    }
+    const n = this.steps.length;
     this.record({ t: 'start', players: this.players.map((p) => p.name), steps: n });
     this.say(this.pack.briefing);
     this.nextStep();
@@ -96,6 +110,7 @@ export class TalkSession extends Session<BasePlayer> {
         name: p.name,
         lang: this.deps.lang,
         uncheckedLine: this.line('talk_unchecked', { points: prompt.expected.join('; ') }),
+        discussion: this.discussion ? { topic: this.pack!.title, earlier: this.earlierTurns() } : undefined,
       }),
     );
     if (this.phase !== 'checking' || !this.isCurrentTurn(turnId)) return; // skipped or ended meanwhile
@@ -106,6 +121,14 @@ export class TalkSession extends Session<BasePlayer> {
   private currentPrompt() {
     const step = this.steps[this.stepIndex];
     return step && this.pack ? this.pack.prompts[step.promptIndex] : null;
+  }
+
+  /** What people have said so far, for judging whether a speaker responds to others. */
+  private earlierTurns(): string[] {
+    return this.checks
+      .filter((c) => c.answer)
+      .slice(-10)
+      .map((c) => `${c.playerName}: ${c.answer.slice(0, 300)}`);
   }
 
   private nextStep(): void {
@@ -119,7 +142,12 @@ export class TalkSession extends Session<BasePlayer> {
     const p = this.player(step.playerId);
     this.phase = 'answering';
     this.startTurn(p.id, this.game.turnSeconds, (turnId) => this.timeout(turnId));
-    this.say(this.line('talk_prompt', { name: p.name, prompt: this.currentPrompt()!.text }));
+    const prompt = this.currentPrompt()!.text;
+    if (!this.discussion) this.say(this.line('talk_prompt', { name: p.name, prompt }));
+    else if (this.stepIndex % this.players.length === 0) {
+      // First speaker of a round hears the round; the others only hear their name.
+      this.say(this.line('gd_round', { name: p.name, round: step.promptIndex + 1, prompt }));
+    } else this.say(this.line('gd_next', { name: p.name }));
     this.changed();
   }
 
@@ -238,11 +266,14 @@ export class TalkSession extends Session<BasePlayer> {
     return {
       ...this.baseView(),
       kind: 'talk',
+      style: this.game.style,
       title: this.pack?.title ?? this.meta.title,
       briefing: this.pack?.briefing ?? null,
       prompt:
         prompt && (this.phase === 'answering' || this.phase === 'checking')
-          ? { index: this.stepIndex + 1, total: this.steps.length, text: prompt.text }
+          ? this.discussion
+            ? { index: this.steps[this.stepIndex].promptIndex + 1, total: this.pack!.prompts.length, text: prompt.text }
+            : { index: this.stepIndex + 1, total: this.steps.length, text: prompt.text }
           : null,
       lastCheck: this.lastCheck,
     };

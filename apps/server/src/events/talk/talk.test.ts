@@ -119,3 +119,63 @@ test('talk: nobody joined -> cannot start', async () => {
   const s = await makeSession();
   assert.throws(() => s.start(), (e: GameError) => e.code === 'need_players');
 });
+
+// ---------- Group discussion (style: discussion) ----------
+const gdGame = loadFile(TalkGameSchema, 'games/placement-gd/game.yaml');
+const gdContent = loadFile(TalkContentSchema, 'games/placement-gd/en.yaml');
+
+async function makeDiscussion(material?: string) {
+  const s = new TalkSession('GDGD', gdGame, gdContent, {
+    appName: 'Test',
+    lang,
+    llm: createMockLlm(0),
+    aiTimeoutMs: 1000,
+    onChange: () => {},
+    record: () => {},
+  });
+  made.push(s);
+  await s.prepare(material);
+  return s;
+}
+
+test('discussion: everyone speaks in every round, and a different person opens each round', async () => {
+  const s = await makeDiscussion();
+  assert.equal(gdGame.style, 'discussion');
+  const ids = ['Asha', 'Ravi', 'Meena'].map((n) => s.join(n).id);
+  s.start();
+  assert.equal(s.steps.length, gdGame.prompts * 3);
+  for (let round = 0; round < gdGame.prompts; round++) {
+    const turns = s.steps.slice(round * 3, round * 3 + 3);
+    assert.deepEqual(turns.map((t) => t.promptIndex), [round, round, round]);
+    assert.equal(new Set(turns.map((t) => t.playerId)).size, 3);
+    assert.equal(turns[0].playerId, ids[round % 3]);
+  }
+  // The screen counts rounds, not turns.
+  assert.deepEqual(s.hostView('x').prompt && { index: s.hostView('x').prompt!.index, total: s.hostView('x').prompt!.total }, { index: 1, total: gdGame.prompts });
+  assert.equal(s.hostView('x').style, 'discussion');
+});
+
+test('discussion: the organiser\'s topic becomes the title; strong speakers pass, weak ones do not', async () => {
+  const s = await makeDiscussion('Is remote work good for freshers?');
+  assert.equal(s.pack!.title, 'Is remote work good for freshers?');
+  const strong = s.join('Asha');
+  s.join('Ravi');
+  s.start();
+  await runToEnd(s, (id) => id === strong.id);
+  const rows = s.report!.rows;
+  assert.equal(rows.find((r) => r.name === 'Asha')!.passed, true);
+  assert.equal(rows.find((r) => r.name === 'Ravi')!.passed, false);
+  assert.equal(rows.find((r) => r.name === 'Asha')!.answers.length, gdGame.prompts);
+});
+
+// ---------- Languages ----------
+test('language: Kannada has every spoken line English has, and its content loads', () => {
+  const kn = loadLanguage('kn');
+  assert.deepEqual(Object.keys(kn.lines).sort(), Object.keys(lang.lines).sort());
+  for (const [key, text] of Object.entries(lang.lines)) {
+    const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    assert.deepEqual(vars(kn.lines[key]), vars(text), `placeholders of "${key}"`);
+  }
+  const content = loadFile(TalkContentSchema, 'games/placement-gd/kn.yaml');
+  assert.equal(content.fallback.prompts.length, gdGame.prompts);
+});
