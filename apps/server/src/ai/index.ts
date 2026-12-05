@@ -1,7 +1,7 @@
 // Picks the AI provider from config and wraps calls with timeout, one retry and a safe fallback.
 import type { Language, Ruling } from '@app/shared';
 import { config } from '../config';
-import { createBedrockLlm } from './bedrock';
+import { createBedrockLlm, createOpenRouterLlm } from './claude';
 import { checkRuling } from './guard';
 import { createMockLlm } from './mock';
 import type { Llm, RulingContext } from './types';
@@ -12,10 +12,18 @@ export function createLlm(kind: string, lang: Language): Llm {
   switch (kind) {
     case 'mock':
       return createMockLlm(lang);
+    case 'openrouter':
+      if (!config.openrouterKey) throw new Error('LLM=openrouter needs OPENROUTER_API_KEY in .env');
+      return createOpenRouterLlm({
+        apiKey: config.openrouterKey,
+        model: config.openrouterModel,
+        effort: config.aiEffort,
+        timeoutMs: config.aiTimeoutMs,
+      });
     case 'bedrock':
-      return createBedrockLlm({ model: config.bedrockModel, effort: config.bedrockEffort, timeoutMs: config.aiTimeoutMs });
+      return createBedrockLlm({ model: config.bedrockModel, effort: config.aiEffort, timeoutMs: config.aiTimeoutMs });
     default:
-      throw new Error(`Unknown LLM=${kind}. Use mock or bedrock.`);
+      throw new Error(`Unknown LLM=${kind}. Use openrouter, bedrock or mock.`);
   }
 }
 

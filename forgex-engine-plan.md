@@ -1,7 +1,7 @@
-# AI Dungeon Master: build plan (4 Dec 2026)
+# AI host engine: build plan (4 Dec 2026, direction updated 5 Dec)
 
 This is the only current plan. `forgex-build-plan.md` and `forgex-full-plan.md` are old.
-Status: design agreed on 4 Dec. Names for the A/B split are still open.
+Status: 5 Dec evening, PROPOSED direction: group training for frontline teams (Part 3), waiting for the team to confirm. Part 1 is the quest, the engine's first event.
 **[test]** = unknown until tried.
 
 # Part 1: Concept
@@ -110,7 +110,7 @@ Seer clue: one line written for each scene.
 
 ## 2.2 Stack and folders
 TypeScript, npm workspaces, Node, `ws`, `zod`, React with Vite, Tailwind + daisyUI,
-`@anthropic-ai/bedrock-sdk` (Bedrock), `@heykoalaai/client`.
+`@anthropic-ai/sdk` (Claude via OpenRouter; `@anthropic-ai/bedrock-sdk` if Bedrock is needed), `@heykoalaai/client`.
 State in memory; one log file per game (`data/logs/<room>.jsonl`); no database.
 ```
 packages/shared/     types and schemas (agreed first)
@@ -234,3 +234,155 @@ A: tasks 1-5, 8. B: tasks 0, 6, 7, world files, 9. Agree `packages/shared` toget
 
 ## 2.11 Before the public repo
 Ignore `.env`, `.agents/`, `.claude/`, `skills-lock.json`, the organisers' API PDF and game logs.
+
+# Part 3: Direction, pitch and build (proposed 5 Dec evening; pitch 6 Dec afternoon)
+
+This part replaces 2.7-2.10 and the earlier Part 3. Part 1 (the quest) stays as the engine's first
+event and the "fun mode"; the product we pitch is in 3.3.
+
+## 3.1 Where we are
+Built, tested and pushed (`Rax498/Forgex-kinetix`, branch `master`):
+- Engine: rooms, players join by QR on phones, turns, timers, per-person views, one log per session.
+- Quest event: hero pick, 2 scenes, typed actions, d20 rolls, tide, win or loss.
+- AI: Claude Opus 5.5 through OpenRouter (`LLM=openrouter`): ~4-7 s per ruling; a 2-scene game ~30 s.
+  `bedrock` written, untested; `mock` for tests. Code: `apps/server/src/ai/claude.ts`.
+- Screens: daisyUI; theme per event (`theme:` in `game.yaml`, `apps/web/src/themes.css`).
+- Tunnel: `ngrok http 5173`, then `PUBLIC_URL=` in `.env`; phones on mobile data work.
+- Keys: OpenRouter works (`npx tsx tools/ai-check.ts`); Hey Koala works (`npx tsx tools/heykoala-check.ts`).
+- Checks: `npm run typecheck`, `npm test` (11 tests), `npx tsx tools/bots/play.ts`.
+
+## 3.2 Why we changed direction
+ForgeX is about starting a company. The organisers asked "who is going to play it?" and said
+"sell painkillers". A group game or team-building is a vitamin: nobody is hurt without it.
+We keep the engine (live group session, phones, turns, AI host, voice) and point it at a problem
+people must solve and already pay for.
+
+## 3.3 The product
+**One line:** A live AI trainer for frontline teams, in their own language.
+
+**The pain (to confirm in 3.9).** Companies with frontline staff (warehouses, factories, retail
+stores, hospitals, security, delivery) must train people again and again: safety, SOPs, onboarding,
+customer handling. Today:
+1. Trainers are costly and cannot reach every site and every shift.
+2. Training is in English or Hindi; many workers think in Kannada, Tamil, Marathi...
+3. Sessions are lectures or click-through videos; nobody knows who understood. When an
+   accident or a complaint happens, the company has no proof the person was trained.
+
+**What we do.** 
+1. The manager pastes an SOP or a few rules (or picks a ready pack) and chooses the language.
+2. The AI turns it into a 10-15 minute live group session: short explanations and real-life
+   scenarios ("Smoke is coming from the battery charging area. Ravi, what do you do?").
+3. Workers stand around one screen and join on their phones. Each gets a scenario in turn and
+   answers by voice or text. The AI checks the answer against the SOP, praises or corrects,
+   asks a follow-up, and the group learns from each answer.
+4. At the end the manager gets a report: attendance, each person's answers and result,
+   weak points, who needs a re-train. This is the proof of training.
+
+**Who pays:** the operations, HR or training head of a company with many frontline sites.
+Start with Karnataka: warehouses, factories and retail chains near Mangaluru and Bengaluru.
+**Model (hypothesis to test):** a monthly fee per site, or per trained worker.
+
+**Why it is not "ChatGPT with voice":**
+| ChatGPT with voice, WhatsApp bots | Us |
+|---|---|
+| One person, one chat | A whole shift trained together in one session |
+| Open chat, no structure | A structured session: turns for everyone, time limits, scenarios |
+| Answers from anywhere | Answers checked against the company's own SOP only |
+| No record | Per-person result and a report the manager can act on |
+| English first | Spoken Indian languages (Sarvam speech through Hey Koala) |
+The AI model is a commodity. We sell running the session and the record of it.
+
+**Event tools:** Claude (OpenRouter) builds the session, checks answers and writes the report;
+Hey Koala is the host's voice and ears (Sarvam STT and TTS, Indian languages).
+
+## 3.4 The demo (3 minutes, inside the pitch)
+1. Manager screen: paste a 6-line "Warehouse fire safety" SOP, language English (then Kannada
+   if 3.6 B4 works). Press Create. The QR shows while the AI builds the session (~10 s).
+2. 3 judges scan the QR and join as workers.
+3. The AI host speaks: a 20-second briefing, then a scenario to judge 1. They answer by voice.
+   The AI says what was right, what was missing, and why. Next judge, next scenario.
+4. End: the manager report appears: attendance, results per person, weak point, re-train list.
+5. Last 20 seconds: "the same engine also runs team games" (the quest, shown for a moment).
+
+Backup: a recorded video of the same run (3.6 B5), in case the network fails.
+
+## 3.5 Design changes
+The design in the old Part 3 stays: AI tasks (`AiTask`, `runTask`), a session base class, one folder
+per event, `preparing -> lobby -> play -> ended`, `aiStatus`. Changes:
+- The second event is **training** (`games/fire-safety/` as the ready pack), not quiz night.
+- Training reuses the turn system of the quest, without dice and tide.
+
+| Task | Input | Output | Fallback |
+|------|-------|--------|----------|
+| `buildTraining` | SOP text, language, players | title, 2-line briefing, 4-6 scenarios each with `expected` points from the SOP | the ready pack file |
+| `checkAnswer` | scenario, expected points, the worker's words | `correct / partly / wrong`, points covered, 2-sentence feedback, follow-up question | "Let's look at the SOP together" + expected points |
+| `buildReport` | all answers and results | summary, weak points, re-train list | a table built by code |
+
+Scoring by code: correct 2, partly 1, wrong 0. Pass mark: 70% of points (set in `game.yaml`).
+Players 2-12. Each player gets at least one scenario; with more scenarios than players, turns go round.
+The report is a screen on the laptop plus a downloadable CSV (name, answers, result, score).
+
+## 3.6 Build split and timeline
+Two sessions; each owns its files. Branch, check, merge to `master` often.
+Before each commit: `npm run typecheck`, `npm test`, bot tool. Never commit `.env`.
+
+| Step | Owner | Task | Done when |
+|------|-------|------|-----------|
+| A1 | A (server) | Shared contract: `kind: 'quest'|'training'` views, intents `createRoom {gameId, prompt?, lang?}`, `endGame`, `actFor`, `GET /api/games` | typecheck passes; B pulls |
+| A2 | A | AI task layer; session base; move the quest into `events/quest/` | quest bots win and lose; End game works |
+| A3 | A | Training event: the three tasks above, ready pack, session, views, CSV | bots finish a training; report and CSV correct |
+| B1 | B (screens) | Setup screen (event, SOP or theme, language), preparing screen, End game, AI offline badge | host can create, end, start again |
+| B2 | B | Training screens: host (scenario, whose turn, feedback), phone (your scenario, answer box), report | 3 real phones finish a training |
+| B3 | B | Voice: Speak button (browser speech) -> `actFor` | a spoken answer is checked |
+| B4 | B | Hey Koala: host voice and listening (2.5, 2.6), English then Kannada | spoken answer gives a spoken reply |
+| B5 | B | Recorded backup video of the full demo | video saved |
+| H | You | Interviews (3.9), slides (3.7), rehearse twice | 3+ interviews; pitch under 7 min |
+
+| When | Reach |
+|------|-------|
+| Tonight | A1, A2, B1; start A3, B2; you: write interview notes, draft slides |
+| Tomorrow 10:00 | A3, B2, B3 done; you: 3+ interviews done |
+| Tomorrow 12:00 | B4 (or decide to demo with browser voice); slides final |
+| Tomorrow 13:00 | Feature freeze; B5 backup video; rehearse twice |
+
+If behind at 12:00: demo in English with the Speak button, show Kannada as a short pre-recorded clip.
+
+## 3.7 Pitch: slides (7 minutes)
+1. **Title.** "A live AI trainer for frontline teams, in their own language." (Name: `APP_NAME`.)
+2. **Problem.** One person's story: a warehouse supervisor with 40 workers in 3 shifts, a fire
+   drill due, a trainer who comes once a quarter, and no proof who understood. The three pains of 3.3.
+3. **Why today's options fail.** Human trainer (costly, rare), e-learning videos (English, nobody
+   watches), ChatGPT or WhatsApp bots (one person, no structure, no record).
+4. **Solution.** Paste SOP -> live group session in their language -> report. One picture.
+5. **Live demo** (3.4).
+6. **How it works.** Claude builds and checks against the SOP only; code runs turns and scores;
+   Hey Koala with Sarvam speaks and listens in Indian languages; phones only need a browser.
+7. **Market and model.** Who buys first (3.3), price hypothesis, first 10 customers: Karnataka
+   warehouses, factories, retail chains. Later: more languages, certificates, LMS export.
+8. **Proof and ask.** What the interviews said (3.9), what we built in 2 days, what we need next
+   (pilot sites, introductions).
+
+## 3.8 Questions to prepare
+| Question | Answer |
+|----------|--------|
+| Isn't this ChatGPT? | Table in 3.3: group session, structure, SOP-only checking, per-person record, Indian languages. |
+| Why a group, not one person on a phone? | Frontline teams train together at shift start; one session trains 10 people; people learn from each other's answers; the supervisor stays in charge. |
+| What if the AI is wrong? | It checks only against the SOP the company gave; code scores; the manager sees every answer in the report. |
+| Noisy shop floor? | Noise cancellation in Hey Koala (krisp); typing on the phone always works. |
+| Privacy? | We store answers as text for the report, no audio; data stays per company. |
+| Why will companies pay? | Training is required and costly today; we cut trainer time and give proof. (Use interview quotes.) |
+
+## 3.9 Interviews (you, tonight and tomorrow morning)
+Talk to 3-5 people who manage teams or training: the organisers, Pace Wisdom staff, other founders
+who know factories, stores, hospitals or warehouses. Write down their words.
+1. "How do you train new and frontline staff today? Who does it, how often, what does it cost?"
+2. "What is hard about it? Language? Reaching every shift? Knowing who understood?"
+3. "If a tool ran a 15-minute group session in the workers' language and gave you a report, would
+   you try it? What would you pay?"
+If nobody feels pain at question 2, say so in the pitch and adjust the customer, not the engine.
+
+## 3.10 Rules for both sessions
+- Read this plan first. Keep code simple and working; no extra layers.
+- Claude through OpenRouter is the AI; the mock is only for tests and offline work.
+- New text: `languages/en.json`. New look: a theme in `themes.css`. New event: a folder in `games/`.
+- Change this plan when a decision changes, in small edits.

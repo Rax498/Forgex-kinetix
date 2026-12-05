@@ -1,7 +1,7 @@
-// One real Bedrock ruling, using the same context and guard as the game. Prints latency and the ruling.
-// Usage: npx tsx tools/bedrock-check.ts ["what the player says"]
+// One real AI ruling with the provider from .env (LLM=), using the same context and guard as the game.
+// Prints latency and the ruling. Usage: npx tsx tools/ai-check.ts ["what the player says"]
 import { config } from '../apps/server/src/config';
-import { createBedrockLlm } from '../apps/server/src/ai/bedrock';
+import { createLlm } from '../apps/server/src/ai';
 import { checkRuling } from '../apps/server/src/ai/guard';
 import type { RulingContext } from '../apps/server/src/ai/types';
 import { loadContent } from '../apps/server/src/content/load';
@@ -30,11 +30,10 @@ const ctx: RulingContext = {
   },
 };
 
-console.log(`model=${config.bedrockModel} effort=${config.bedrockEffort} region=${process.env.AWS_REGION ?? '(unset)'}`);
-console.log(`auth: ${process.env.AWS_BEARER_TOKEN_BEDROCK ? 'AWS_BEARER_TOKEN_BEDROCK' : process.env.AWS_ACCESS_KEY_ID ? 'AWS access keys' : 'none found in env'}`);
+const llm = createLlm(config.llm, lang);
+console.log(`provider: ${llm.name}  effort: ${config.aiEffort}  timeout: ${config.aiTimeoutMs} ms`);
 console.log(`player: "${words}"\n`);
 
-const llm = createBedrockLlm({ model: config.bedrockModel, effort: config.bedrockEffort, timeoutMs: 60_000 });
 const t0 = Date.now();
 try {
   const raw = await llm.rule(ctx);
