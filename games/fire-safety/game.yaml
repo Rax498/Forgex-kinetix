@@ -1,0 +1,13 @@
+# Talk event: the AI host gives each person a situation, they answer, the AI scores the answer
+# against the material. Numbers only here; text lives in en.yaml (one file per language).
+id: fire-safety
+type: talk
+title: Warehouse Fire Safety
+description: A 10-minute live check of fire safety rules. Each person answers a real situation.
+icon: "🧯"
+theme: emerald
+maxPlayers: 12
+prompts: 4           # situations the AI writes; with more players, they repeat
+turnSeconds: 60
+passPercent: 70
+points: { correct: 2, partly: 1, wrong: 0 }

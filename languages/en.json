@@ -1,10 +1,23 @@
 {
   "code": "en",
   "speechCode": "en-IN",
-  "aiLanguageLine": "Write all narration in simple, vivid English.",
+  "aiLanguageLine": "Write everything people will hear or read in simple, vivid English.",
   "voice": {
-    "stt": { "provider": "sarvam", "config": { "model": "saaras:v3", "language": "en-IN" } },
-    "tts": { "provider": "sarvam", "config": { "model": "bulbul:v3", "target_language_code": "en-IN", "speaker": "shubh" } }
+    "stt": {
+      "provider": "sarvam",
+      "config": {
+        "model": "saaras:v3",
+        "language": "en-IN"
+      }
+    },
+    "tts": {
+      "provider": "sarvam",
+      "config": {
+        "model": "bulbul:v3",
+        "target_language_code": "en-IN",
+        "speaker": "shubh"
+      }
+    }
   },
   "lines": {
     "action": "{name}: \"{text}\"",
@@ -16,15 +29,26 @@
     "goal_met": "The goal is met: {goal}.",
     "goal_missed": "The goal was not met, and the tide rises.",
     "won": "The heroes have won!",
-    "lost": "The tide has swallowed the village. The heroes have lost."
+    "lost": "The tide has swallowed the village. The heroes have lost.",
+    "done": "That is the end of the session. Well done, everyone! The report is ready.",
+    "stopped": "The host has ended the session.",
+    "talk_prompt": "{name}, here is your situation. {prompt}",
+    "talk_timeout": "{name} ran out of time. We will come back to this one.",
+    "talk_skipped": "We move on from {name}.",
+    "talk_unchecked": "I could not check that answer just now. A good answer covers: {points}.",
+    "talk_report_summary": "{passed} of {total} people passed, with an average score of {avg}%."
   },
   "mock": {
     "success": "{name} tries to {words}, and it works.",
     "failure": "{name} tries to {words}, but it goes wrong.",
-    "impossible": "That can't be done here, {name}."
+    "impossible": "That can't be done here, {name}.",
+    "talk_briefing": "Welcome, everyone! Today we practise: {title}.",
+    "talk_prompt": "What should you do here? {point}",
+    "talk_good": "Well done, {name}, that covers it.",
+    "talk_missing": "Not quite, {name}. Remember: {point}."
   },
   "ui": {
-    "home_tagline": "An AI host for live group games and events",
+    "home_tagline": "A live AI host that talks with every person in the room, in their language",
     "home_host": "Host a session",
     "home_join": "Join",
     "home_code": "Room code",
@@ -79,6 +103,49 @@
     "error_need_heroes": "Every player must pick a hero",
     "error_not_your_turn": "It is not your turn",
     "error_bad_intent": "Something went wrong. Try again.",
-    "error_server_error": "Server error. Try again."
+    "error_server_error": "Server error. Try again.",
+    "error_need_players": "At least one person must join first",
+    "setup_title": "Choose an event",
+    "setup_material": "Material for this session (optional)",
+    "setup_material_hint": "Paste your rules, SOP, notes or topic. Leave empty to use the example.",
+    "setup_create": "Create with AI",
+    "type_quest": "Team game",
+    "type_talk": "Live session",
+    "max_players": "up to {n} people",
+    "preparing": "The AI host is preparing your session…",
+    "preparing_hint": "People can join now.",
+    "end_game": "End session",
+    "end_confirm": "End this session for everyone?",
+    "cancel": "Cancel",
+    "ai_ok": "AI ready",
+    "ai_offline": "AI offline: using backup content",
+    "speak_for": "Hold to speak for {name}",
+    "speak": "Speak",
+    "listening": "Listening…",
+    "talk_situation": "Situation {index} of {total}",
+    "talk_answering": "{name} is answering",
+    "talk_checking": "Checking the answer…",
+    "talk_reporting": "Writing the report…",
+    "answer_placeholder": "Type your answer, or tap 🎤 to speak",
+    "my_result": "Your result",
+    "verdict_correct": "Correct",
+    "verdict_partly": "Partly right",
+    "verdict_wrong": "Not right",
+    "verdict_skipped": "No answer",
+    "verdict_unchecked": "Not checked",
+    "report_title": "Session report",
+    "report_summary": "Summary",
+    "report_weak": "Weak points",
+    "report_name": "Name",
+    "report_score": "Score",
+    "report_result": "Result",
+    "report_answers": "Answers",
+    "report_none": "No answers were given.",
+    "report_pass_mark": "Pass mark: {n}%",
+    "passed": "Passed",
+    "retrain": "Re-train",
+    "download_csv": "Download CSV",
+    "result_done": "Session complete",
+    "result_stopped": "Session ended"
   }
 }

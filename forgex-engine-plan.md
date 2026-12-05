@@ -309,7 +309,7 @@ Backup: a recorded video of the same run (3.6 B5), in case the network fails.
 ## 3.5 Design changes
 The design in the old Part 3 stays: AI tasks (`AiTask`, `runTask`), a session base class, one folder
 per event, `preparing -> lobby -> play -> ended`, `aiStatus`. Changes:
-- The second event is **training** (`games/fire-safety/` as the ready pack), not quiz night.
+- The second event type is **`talk`** (general: any field; the organiser gives material, the AI writes situations and scores answers). Example: `games/fire-safety/`. Not quiz night.
 - Training reuses the turn system of the quest, without dice and tide.
 
 | Task | Input | Output | Fallback |
@@ -323,6 +323,7 @@ Players 2-12. Each player gets at least one scenario; with more scenarios than p
 The report is a screen on the laptop plus a downloadable CSV (name, answers, result, score).
 
 ## 3.6 Build split and timeline
+**Status 5 Dec night: A1, A2, A3, B1, B2, B3 done** (event picker, End game, AI badge, talk event with AI-built session, answer checks, report + CSV, Speak button on laptop and phones). Next: B4 Hey Koala, B5 backup video, H interviews and slides.
 Two sessions; each owns its files. Branch, check, merge to `master` often.
 Before each commit: `npm run typecheck`, `npm test`, bot tool. Never commit `.env`.
 

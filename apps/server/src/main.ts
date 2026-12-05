@@ -1,17 +1,20 @@
-// Wires everything together. Swap providers in .env, not here.
+// Wires everything together. Change providers and settings in .env, not here.
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { createLlm } from './ai';
 import { config } from './config';
-import { loadContent } from './content/load';
-import { Room } from './engine/room';
-import { Rooms } from './engine/rooms';
+import { loadLanguage } from './content/load';
+import type { Session } from './engine/session';
+import { Sessions } from './engine/sessions';
+import { loadCatalog } from './events';
+import { TalkSession } from './events/talk/session';
 import { recordEvent } from './store/log';
 import { attachWs } from './transport/ws';
 
-const content = loadContent(config.game, config.lang);
-const llm = createLlm(config.llm, content.lang);
-const theme = config.theme || content.game.theme;
+const lang = loadLanguage(config.lang);
+const catalog = loadCatalog(config.lang);
+const llm = createLlm(config.llm);
+if (!catalog.games.some((g) => g.id === config.game)) throw new Error(`GAME=${config.game} not found in games/`);
 
 function lanAddress(): string {
   for (const list of Object.values(networkInterfaces())) {
@@ -22,31 +25,52 @@ function lanAddress(): string {
 const baseUrl = config.publicUrl || `http://${lanAddress()}:${config.webPort}`;
 const joinUrl = (roomId: string) => `${baseUrl}/#/play/${roomId}`;
 
-let broadcast: (room: Room) => void = () => {};
-const rooms = new Rooms(
-  (id) =>
-    new Room(id, {
-      ...content,
-      appName: config.appName,
-      theme,
-      llm,
-      aiTimeoutMs: config.aiTimeoutMs,
-      onChange: (room) => broadcast(room),
-      record: recordEvent,
-    }),
+let broadcast: (s: Session) => void = () => {};
+const sessions = new Sessions((id, gameId) =>
+  catalog.create(gameId, id, {
+    appName: config.appName,
+    lang,
+    llm,
+    aiTimeoutMs: config.aiTimeoutMs,
+    theme: config.theme || undefined,
+    onChange: (s) => broadcast(s),
+    record: recordEvent,
+  }),
 );
 
+function json(res: http.ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(body));
+}
+
 const server = http.createServer((req, res) => {
-  if (req.url === '/api/health') {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, app: config.appName, theme, llm: llm.name, lang: config.lang, game: config.game }));
-    return;
+  const url = new URL(req.url ?? '/', 'http://local');
+  if (url.pathname === '/api/health') {
+    const theme = config.theme || catalog.games.find((g) => g.id === config.game)?.theme;
+    return json(res, 200, { ok: true, app: config.appName, theme, llm: llm.name, lang: lang.code, defaultGame: config.game });
+  }
+  if (url.pathname === '/api/games') {
+    return json(res, 200, catalog.games);
+  }
+  // Report download for the host: /api/rooms/ABCD/report.csv?key=<hostKey>
+  const m = url.pathname.match(/^\/api\/rooms\/([A-Z]{4})\/report\.csv$/i);
+  if (m) {
+    const s = sessions.get(m[1]);
+    if (!s || s.hostKey !== url.searchParams.get('key')) return json(res, 404, { error: 'not_found' });
+    const csv = s instanceof TalkSession ? s.reportCsv() : null;
+    if (!csv) return json(res, 404, { error: 'no_report' });
+    res.writeHead(200, {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="report-${s.id}.csv"`,
+    });
+    return res.end('﻿' + csv); // BOM so Excel reads UTF-8
   }
   res.writeHead(404).end();
 });
-broadcast = attachWs(server, rooms, joinUrl);
+broadcast = attachWs({ server, sessions, defaultGameId: config.game, joinUrl });
 
 server.listen(config.port, () => {
-  console.log(`[server] ${config.appName} on :${config.port}  game=${config.game} lang=${config.lang} llm=${llm.name}`);
+  console.log(`[server] ${config.appName} on :${config.port}  lang=${lang.code} llm=${llm.name}`);
+  console.log(`[server] events: ${catalog.games.map((g) => `${g.id} (${g.type})`).join(', ')}`);
   console.log(`[server] laptop: http://localhost:${config.webPort}/#/host   phones join via ${baseUrl}`);
 });

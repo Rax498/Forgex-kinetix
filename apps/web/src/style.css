@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 @plugin "daisyui" {
-  themes: fantasy, synthwave, cupcake, dracula, halloween, luxury, retro;
+  themes: emerald, corporate, fantasy, synthwave, cupcake, dracula, halloween, luxury, retro;
 }
 @import './themes.css';
 

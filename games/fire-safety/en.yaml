@@ -1,0 +1,33 @@
+# Default material (the organiser can paste their own when creating a session).
+material: |
+  Warehouse fire safety rules
+  1. If you see smoke or fire, press the nearest fire alarm and shout "Fire!" to warn people nearby.
+  2. Only use a fire extinguisher on a small fire, and only if your way out is behind you.
+  3. Use the CO2 extinguisher on electrical fires, such as battery chargers. Never use water on them.
+  4. Never use the goods lift during a fire. Walk to the nearest marked exit.
+  5. Fire exits and the space in front of extinguishers must always be kept clear. Move anything blocking them and tell your supervisor.
+  6. Go to the assembly point at the main gate and stay there until your supervisor counts everyone.
+
+# Used only if the AI is offline: a ready session built from the material above.
+fallback:
+  title: Warehouse Fire Safety
+  briefing: >-
+    Welcome, team! Today we practise what to do if there is a fire in the warehouse.
+    I will give each of you a real situation; tell me what you would do.
+  prompts:
+    - text: You smell smoke and see a small flame near the packing table. What do you do first?
+      expected:
+        - Press the nearest fire alarm
+        - Shout "Fire!" to warn people nearby
+    - text: A battery charger is sparking and has started to burn. The water bucket is right next to you. What do you use?
+      expected:
+        - Use the CO2 extinguisher
+        - Never use water on an electrical fire
+    - text: The alarm is ringing and you are on the second floor with a trolley of boxes. The goods lift is open. What do you do?
+      expected:
+        - Do not use the goods lift
+        - Walk to the nearest marked exit
+    - text: You notice pallets stacked in front of a fire exit. What should you do?
+      expected:
+        - Move the pallets so the exit is clear
+        - Tell your supervisor

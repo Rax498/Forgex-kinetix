@@ -1,9 +1,11 @@
-// Phone: each player's own screen.
+// Phone: each person's own screen. Join -> the event's phone screen.
 import { useState } from 'react';
 import type { PlayerView } from '@app/shared';
-import { useConnection, useCountdown } from '../connection';
+import { useConnection } from '../connection';
 import { t } from '../i18n';
-import { Countdown, ErrorAlert, ResultBanner, RollCard, SceneCard, TideMeter, useTheme } from '../ui';
+import { ErrorAlert, useTheme } from '../ui';
+import { QuestPlayer } from './QuestPlayer';
+import { TalkPlayer } from './TalkPlayer';
 
 const keyFor = (roomId: string) => `player-${roomId}`;
 
@@ -35,100 +37,6 @@ function JoinForm({ roomId, lang, onJoin }: { roomId: string; lang?: string; onJ
         </button>
       </div>
     </form>
-  );
-}
-
-function HeroPicker({ view, onPick }: { view: PlayerView; onPick: (hero: PlayerView['heroes'][number]['id']) => void }) {
-  const { lang } = view;
-  return (
-    <section className="space-y-3">
-      <h2 className="font-display text-2xl font-bold text-center text-primary">{t(lang, 'pick_hero')}</h2>
-      <div className="grid grid-cols-2 gap-3">
-        {view.heroes.map((h) => {
-          const mine = view.you.hero === h.id;
-          const taken = !!h.takenBy && !mine;
-          return (
-            <button
-              key={h.id}
-              disabled={taken}
-              onClick={() => onPick(h.id)}
-              className={`card text-left transition border-2 ${
-                mine ? 'border-primary bg-primary/15 shadow-lg scale-[1.02]' : 'border-base-300 bg-base-200/80'
-              } ${taken ? 'opacity-40' : 'active:scale-95'}`}
-            >
-              <div className="card-body p-3 gap-1">
-                <div className="text-4xl">{h.icon}</div>
-                <div className="font-display font-bold">{h.name}</div>
-                <div className="text-xs opacity-70">{taken ? t(lang, 'taken_by', { name: h.takenBy! }) : h.description}</div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      {view.you.hero && (
-        <p className="text-center opacity-70">
-          <span className="loading loading-dots loading-sm mr-2 align-middle" />
-          {t(lang, 'lobby_wait')}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function YourTurn({ view, onAct }: { view: PlayerView; onAct: (text: string) => void }) {
-  const [text, setText] = useState('');
-  const seconds = useCountdown(view.turn?.msLeft);
-  const { lang } = view;
-  const submit = () => {
-    if (!text.trim()) return;
-    onAct(text.trim());
-    setText('');
-  };
-  return (
-    <div className="card bg-base-200/90 border-2 border-primary shadow-2xl animate-rise">
-      <div className="card-body p-4 gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl font-bold text-primary">✨ {t(lang, 'your_turn')}</h2>
-          <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />
-        </div>
-        <div className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'ideas')}</div>
-        {view.ideas.map((idea) => (
-          <button key={idea} className="btn btn-outline btn-secondary btn-sm justify-start h-auto py-2 text-left normal-case" onClick={() => setText(idea)}>
-            💡 {idea}
-          </button>
-        ))}
-        <textarea
-          className="textarea w-full text-base"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t(lang, 'action_placeholder')}
-          rows={3}
-          maxLength={300}
-        />
-        <button className="btn btn-primary btn-lg btn-block" onClick={submit} disabled={!text.trim()}>
-          🎲 {t(lang, 'send')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Waiting({ view }: { view: PlayerView }) {
-  const { lang } = view;
-  const label = view.phase === 'resolving' ? t(lang, 'resolving') : view.turn ? t(lang, 'turn_of', { name: view.turn.playerName }) : '';
-  const lastNarration = view.log.filter((l) => l.kind === 'narration').at(-1)?.text;
-  return (
-    <div className="space-y-3">
-      <div className="alert alert-soft">
-        <span className="loading loading-dots loading-sm" />
-        <span className="font-bold">{label}</span>
-      </div>
-      {lastNarration && (
-        <div className="card bg-base-200/80 border border-base-300">
-          <div className="card-body p-4 italic leading-relaxed animate-rise">📜 {lastNarration}</div>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -171,50 +79,33 @@ export function Player({ roomId }: { roomId: string }) {
   }
 
   const me = view.players.find((p) => p.id === view.you.id);
+  const act = (text: string, via: 'voice' | 'text') => view.turn && send({ type: 'act', turnId: view.turn.turnId, text, via });
 
   return (
     <main className="min-h-screen max-w-md mx-auto pb-8">
       <header className="navbar bg-base-200/70 backdrop-blur border-b border-base-300 px-3 sticky top-0 z-10">
-        <div className="flex-1 gap-2">
-          <span className="text-2xl">{me?.heroIcon ?? '❔'}</span>
+        <div className="flex-1 gap-2 flex items-center">
+          <span className="text-2xl">{me?.icon ?? '👤'}</span>
           <div>
             <div className="font-bold leading-tight">{view.you.name}</div>
-            {me?.heroName && <div className="text-xs opacity-60 leading-tight">{me.heroName}</div>}
+            <div className="text-xs opacity-60 leading-tight">{me?.roleName ?? view.title}</div>
           </div>
         </div>
         <span className="badge badge-primary">⭐ {me?.score ?? 0}</span>
       </header>
 
       <div className="p-4 space-y-4">
-        {view.phase === 'lobby' ? (
-          <HeroPicker
+        {view.kind === 'quest' ? (
+          <QuestPlayer
             view={view}
             onPick={(hero) => {
               setError(null);
               send({ type: 'pickHero', hero });
             }}
+            onAct={act}
           />
         ) : (
-          <>
-            {view.phase === 'ended' && <ResultBanner view={view} />}
-            <SceneCard view={view} compact />
-            {view.yourTurn ? (
-              <YourTurn view={view} onAct={(text) => view.turn && send({ type: 'act', turnId: view.turn.turnId, text, via: 'text' })} />
-            ) : (
-              view.phase !== 'ended' && <Waiting view={view} />
-            )}
-            <RollCard view={view} compact />
-            <TideMeter view={view} />
-            {me && me.items.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {me.items.map((i) => (
-                  <span key={i} className="badge badge-accent">
-                    🎒 {i}
-                  </span>
-                ))}
-              </div>
-            )}
-          </>
+          <TalkPlayer view={view} onAct={act} />
         )}
         <ErrorAlert lang={lang} code={error} />
       </div>

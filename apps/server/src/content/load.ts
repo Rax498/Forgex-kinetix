@@ -1,14 +1,14 @@
 // Loads and validates content files. A bad file stops the server with a clear message.
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { z } from 'zod';
-import { GameSchema, LanguageSchema, WorldSchema, type Game, type Language, type World } from '@app/shared';
+import { LanguageSchema, type Language } from '@app/shared';
 import { ROOT } from '../config';
 
-function load<T>(schema: z.ZodType<T>, file: string): T {
-  const full = path.join(ROOT, file);
-  const raw = readFileSync(full, 'utf8');
+/** Reads a .json or .yaml file (path from the repo root) and checks it against a schema. */
+export function loadFile<T>(schema: z.ZodType<T>, file: string): T {
+  const raw = readFileSync(path.join(ROOT, file), 'utf8');
   const data = file.endsWith('.json') ? JSON.parse(raw) : parseYaml(raw);
   const result = schema.safeParse(data);
   if (!result.success) {
@@ -18,17 +18,13 @@ function load<T>(schema: z.ZodType<T>, file: string): T {
   return result.data;
 }
 
-export const loadLanguage = (code: string): Language => load(LanguageSchema, `languages/${code}.json`);
-export const loadGame = (id: string): Game => load(GameSchema, `games/${id}/game.yaml`);
-export const loadWorld = (id: string, lang: string): World => load(WorldSchema, `worlds/${id}/${lang}.yaml`);
+export const loadLanguage = (code: string): Language => loadFile(LanguageSchema, `languages/${code}.json`);
 
-export interface Content {
-  game: Game;
-  world: World;
-  lang: Language;
-}
-
-export function loadContent(gameId: string, langCode: string): Content {
-  const game = loadGame(gameId);
-  return { game, world: loadWorld(game.world, langCode), lang: loadLanguage(langCode) };
+/** Folder names under games/ that contain a game.yaml. */
+export function listGameIds(): string[] {
+  const dir = path.join(ROOT, 'games');
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(path.join(dir, d.name, 'game.yaml')))
+    .map((d) => d.name)
+    .sort();
 }

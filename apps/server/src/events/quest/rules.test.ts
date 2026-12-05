@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadGame } from '../content/load';
-import { resolveRoll, rollDie } from './dice';
-import { tideLimit, tideLost } from './tide';
+import { QuestGameSchema } from '@app/shared';
+import { loadFile } from '../../content/load';
+import { resolveRoll, rollDie, tideLimit, tideLost } from './rules';
 
-const rules = loadGame('dm-quest').rules;
+const rules = loadFile(QuestGameSchema, 'games/dm-quest/game.yaml').rules;
 
 test('d20 stays in 1..20', () => {
   assert.equal(rollDie(20, () => 0), 1);

@@ -2,9 +2,8 @@
 import type { Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { IntentSchema, type Intent, type ServerMessage } from '@app/shared';
-import { GameError, type Room } from '../engine/room';
-import type { Rooms } from '../engine/rooms';
-import { hostView, playerView } from '../engine/views';
+import { GameError, type Session } from '../engine/session';
+import type { Sessions } from '../engine/sessions';
 
 interface Client {
   ws: WebSocket;
@@ -13,8 +12,14 @@ interface Client {
   playerId?: string;
 }
 
-export function attachWs(server: Server, rooms: Rooms, joinUrl: (roomId: string) => string) {
-  const wss = new WebSocketServer({ server, path: '/ws' });
+export function attachWs(opts: {
+  server: Server;
+  sessions: Sessions;
+  defaultGameId: string;
+  joinUrl: (roomId: string) => string;
+}) {
+  const { sessions, joinUrl } = opts;
+  const wss = new WebSocketServer({ server: opts.server, path: '/ws' });
   const clients = new Set<Client>();
 
   const send = (c: Client, msg: ServerMessage) => {
@@ -27,65 +32,77 @@ export function attachWs(server: Server, rooms: Rooms, joinUrl: (roomId: string)
     send(c, { type: 'error', code: 'server_error' });
   };
 
-  function broadcast(room: Room) {
+  function broadcast(session: Session) {
     for (const c of clients) {
-      if (c.roomId !== room.id) continue;
+      if (c.roomId !== session.id) continue;
       try {
-        if (c.role === 'host') send(c, { type: 'view', view: hostView(room, joinUrl(room.id)) });
-        else if (c.role === 'player' && c.playerId) send(c, { type: 'view', view: playerView(room, c.playerId) });
+        if (c.role === 'host') send(c, { type: 'view', view: session.hostView(joinUrl(session.id)) });
+        else if (c.role === 'player' && c.playerId) send(c, { type: 'view', view: session.playerView(c.playerId) });
       } catch (err) {
         sendError(c, err);
       }
     }
   }
 
-  function roomOf(id: string | undefined): Room {
-    const room = id ? rooms.get(id) : undefined;
-    if (!room) throw new GameError('room_not_found');
-    return room;
+  function sessionOf(id: string | undefined): Session {
+    const s = id ? sessions.get(id) : undefined;
+    if (!s) throw new GameError('room_not_found');
+    return s;
   }
 
+  /** Runs an async session call and reports failures to the client. */
+  const run = (c: Client, p: Promise<void>) => p.catch((err) => sendError(c, err));
+
   function handle(c: Client, intent: Intent) {
+    // ---- joining (no session yet) ----
     switch (intent.type) {
       case 'createRoom': {
-        const room = rooms.create();
-        Object.assign(c, { roomId: room.id, role: 'host', playerId: undefined });
-        send(c, { type: 'roomCreated', roomId: room.id, hostKey: room.hostKey });
-        return broadcast(room);
+        const s = sessions.create(intent.gameId || opts.defaultGameId);
+        Object.assign(c, { roomId: s.id, role: 'host', playerId: undefined });
+        send(c, { type: 'roomCreated', roomId: s.id, hostKey: s.hostKey });
+        broadcast(s);
+        return run(c, s.prepare(intent.prompt));
       }
       case 'hostResume': {
-        const room = roomOf(intent.roomId);
-        if (room.hostKey !== intent.hostKey) throw new GameError('room_not_found');
-        Object.assign(c, { roomId: room.id, role: 'host', playerId: undefined });
-        return broadcast(room);
+        const s = sessionOf(intent.roomId);
+        if (s.hostKey !== intent.hostKey) throw new GameError('room_not_found');
+        Object.assign(c, { roomId: s.id, role: 'host', playerId: undefined });
+        return broadcast(s);
       }
       case 'join': {
-        const room = roomOf(intent.roomId);
-        const p = room.join(intent.name);
-        Object.assign(c, { roomId: room.id, role: 'player', playerId: p.id });
-        send(c, { type: 'joined', roomId: room.id, playerId: p.id });
-        return broadcast(room);
+        const s = sessionOf(intent.roomId);
+        const p = s.join(intent.name);
+        Object.assign(c, { roomId: s.id, role: 'player', playerId: p.id });
+        send(c, { type: 'joined', roomId: s.id, playerId: p.id });
+        return broadcast(s);
       }
       case 'resume': {
-        const room = roomOf(intent.roomId);
-        room.player(intent.playerId);
-        Object.assign(c, { roomId: room.id, role: 'player', playerId: intent.playerId });
-        room.setConnected(intent.playerId, true);
-        return broadcast(room);
+        const s = sessionOf(intent.roomId);
+        s.player(intent.playerId);
+        Object.assign(c, { roomId: s.id, role: 'player', playerId: intent.playerId });
+        s.setConnected(intent.playerId, true);
+        return broadcast(s);
       }
     }
 
-    const room = roomOf(c.roomId);
+    // ---- inside a session ----
+    const s = sessionOf(c.roomId);
     if (c.role === 'host') {
-      if (intent.type === 'start') return room.start();
-      if (intent.type === 'skip') return room.skip();
+      switch (intent.type) {
+        case 'start':
+          return s.start();
+        case 'skip':
+          return s.skip();
+        case 'endGame':
+          return s.stop();
+        case 'actFor':
+          if (!s.turn) return;
+          return run(c, s.act(s.turn.playerId, intent.turnId, intent.text, 'voice'));
+      }
     }
     if (c.role === 'player' && c.playerId) {
-      if (intent.type === 'pickHero') return room.pickHero(c.playerId, intent.hero);
-      if (intent.type === 'act') {
-        room.act(c.playerId, intent.turnId, intent.text, intent.via).catch((err) => sendError(c, err));
-        return;
-      }
+      if (intent.type === 'act') return run(c, s.act(c.playerId, intent.turnId, intent.text, intent.via));
+      return s.handlePlayer(c.playerId, intent);
     }
     throw new GameError('bad_intent');
   }
@@ -114,7 +131,7 @@ export function attachWs(server: Server, rooms: Rooms, joinUrl: (roomId: string)
       clients.delete(c);
       if (c.role === 'player' && c.playerId) {
         const stillHere = [...clients].some((o) => o.playerId === c.playerId);
-        if (!stillHere) rooms.get(c.roomId!)?.setConnected(c.playerId, false);
+        if (!stillHere) sessions.get(c.roomId!)?.setConnected(c.playerId, false);
       }
     });
   });
