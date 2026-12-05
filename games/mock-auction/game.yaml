@@ -1,0 +1,16 @@
+# Gaming Host: a mock player auction. The AI auctioneer calls each player, team owners bid from their
+# phones against a 10-second clock, and code keeps every team's purse and squad.
+id: mock-auction
+module: gaming
+type: auction
+title: Mock Player Auction
+description: The AI auctioneer runs a live player auction. Each person is a team owner with a purse, bidding against the clock.
+icon: gavel
+theme: kinetix
+maxPlayers: 6        # teams
+purse: 40            # every team's budget, in crore
+increment: 1
+squadSize: 4
+bidSeconds: 10
+callSeconds: 6       # extra time on a new lot while the auctioneer calls it
+lots: 12

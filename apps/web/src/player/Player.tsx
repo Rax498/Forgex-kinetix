@@ -5,6 +5,7 @@ import type { PlayerView } from '@app/shared';
 import { useConnection } from '../connection';
 import { t } from '../i18n';
 import { ErrorAlert, Label, ScoreBadge, useTheme } from '../ui';
+import { AuctionPlayer } from './AuctionPlayer';
 import { QuestPlayer } from './QuestPlayer';
 import { TalkPlayer } from './TalkPlayer';
 
@@ -106,6 +107,15 @@ export function Player({ roomId }: { roomId: string }) {
               send({ type: 'pickHero', hero });
             }}
             onAct={act}
+          />
+        ) : view.kind === 'auction' ? (
+          <AuctionPlayer
+            view={view}
+            onBid={(lotId, amount) => {
+              setError(null);
+              send({ type: 'bid', lotId, amount });
+            }}
+            onSay={(lotId, text) => send({ type: 'act', turnId: lotId, text, via: 'voice' })}
           />
         ) : (
           <TalkPlayer view={view} onAct={act} />

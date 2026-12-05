@@ -1,0 +1,19 @@
+# The unit word, the opening line, and the default list of players.
+# The organiser can paste their own list when creating a session: one per line, "name, role, base price".
+unit: crore
+briefing: >-
+  Welcome to the auction, team owners! Every team has the same purse. I will call each player;
+  press Bid to raise the price. When the clock runs out, the hammer falls.
+lots:
+  - { name: Virat Kohli, role: Batter, base: 2 }
+  - { name: Jasprit Bumrah, role: Fast bowler, base: 2 }
+  - { name: Rohit Sharma, role: Batter, base: 2 }
+  - { name: Hardik Pandya, role: All-rounder, base: 2 }
+  - { name: Rishabh Pant, role: Wicketkeeper, base: 2 }
+  - { name: Ravindra Jadeja, role: All-rounder, base: 2 }
+  - { name: Shubman Gill, role: Batter, base: 2 }
+  - { name: Suryakumar Yadav, role: Batter, base: 2 }
+  - { name: KL Rahul, role: Wicketkeeper, base: 2 }
+  - { name: Kuldeep Yadav, role: Spin bowler, base: 1 }
+  - { name: Mohammed Siraj, role: Fast bowler, base: 1 }
+  - { name: Yashasvi Jaiswal, role: Batter, base: 1 }

@@ -14,7 +14,9 @@ export function Lobby({ view, error, onStart }: { view: HostView; error: string 
   const { lang } = view;
   const preparing = view.phase === 'preparing';
   const ready =
-    !preparing && view.players.length > 0 && (view.kind !== 'quest' || view.players.every((p) => p.roleName));
+    !preparing &&
+    view.players.length >= (view.kind === 'auction' ? 2 : 1) &&
+    (view.kind !== 'quest' || view.players.every((p) => p.roleName));
   const about = view.kind === 'quest' ? view.intro : view.briefing;
 
   return (

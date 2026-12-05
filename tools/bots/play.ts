@@ -84,6 +84,14 @@ for (let i = 0; i < N; i++) {
     if (m.type !== 'view') return;
     const v = m.view as PlayerView;
     if (v.kind === 'quest' && !v.hero && (v.phase === 'lobby' || v.phase === 'preparing')) send({ type: 'pickHero', hero: HEROES[i] });
+    // Auction: bid on about half the chances while the price is still low; the last bot never bids.
+    if (v.kind === 'auction' && v.phase === 'bidding' && v.lot && !v.blocked && i < N - 1) {
+      const key = `${v.lot.id}:${v.nextBid}`;
+      if (!answered.has(key) && v.nextBid <= 8) {
+        answered.add(key);
+        if (Math.random() < 0.6) setTimeout(() => send({ type: 'bid', lotId: v.lot!.id }), 400 + Math.random() * 1500);
+      }
+    }
     if (v.yourTurn && v.turn && !answered.has(v.turn.turnId)) {
       answered.add(v.turn.turnId);
       const text =
@@ -108,6 +116,10 @@ await until(() => (host as HostView | null)?.phase === 'ended', 300_000, 'the en
 
 const v = host as unknown as HostView;
 for (const l of v.log) console.log(`  [${l.kind}] ${l.text}`);
+if (v.kind === 'auction') {
+  console.log(`\nSUMMARY: ${v.summary}`);
+  for (const team of v.teams) console.log(`  ${team.name}: purse ${team.purse}  squad ${team.squad.map((b) => `${b.name} ${b.price}`).join(', ') || '-'}`);
+}
 if (v.kind === 'talk' && v.report) {
   console.log(`\nREPORT: ${v.report.summary}`);
   console.log(`weak points: ${v.report.weakPoints.join(' | ')}`);

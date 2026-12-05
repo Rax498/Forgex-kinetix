@@ -5,6 +5,7 @@ import type { HostView } from '@app/shared';
 import { useConnection } from '../connection';
 import { pack, t } from '../i18n';
 import { AiBadge, AppBar, ResultBanner, useTheme } from '../ui';
+import { AuctionTable } from './AuctionTable';
 import { Lobby } from './Lobby';
 import { QuestTable } from './QuestTable';
 import { Setup } from './Setup';
@@ -124,6 +125,8 @@ export function Host() {
 
       {current.phase === 'preparing' || current.phase === 'lobby' ? (
         <Lobby view={current} error={error} onStart={() => send({ type: 'start' })} />
+      ) : current.kind === 'auction' ? (
+        <AuctionTable view={current} onSkip={skip} />
       ) : current.kind === 'talk' && ended ? (
         <TalkReport view={current} hostKey={saved.hostKey} onNewGame={newSession} />
       ) : ended ? (

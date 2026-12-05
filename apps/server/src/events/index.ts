@@ -1,5 +1,7 @@
 // All event types. Adding one: a folder here with its session, and a case in loadEvent().
 import {
+  AuctionContentSchema,
+  AuctionGameSchema,
   GameMetaSchema,
   QuestGameSchema,
   TalkContentSchema,
@@ -9,6 +11,7 @@ import {
 } from '@app/shared';
 import { contentFile, listGameIds, loadFile } from '../content/load';
 import type { Session, SessionDeps } from '../engine/session';
+import { AuctionSession } from './auction/session';
 import { QuestSession } from './quest/session';
 import { TalkSession } from './talk/session';
 
@@ -25,6 +28,11 @@ function loadEvent(gameId: string, lang: string): (id: string, deps: SessionDeps
       const game = loadFile(TalkGameSchema, `games/${gameId}/game.yaml`);
       const content = loadFile(TalkContentSchema, contentFile(`games/${gameId}`, lang));
       return (id, deps) => new TalkSession(id, game, content, deps);
+    }
+    case 'auction': {
+      const game = loadFile(AuctionGameSchema, `games/${gameId}/game.yaml`);
+      const content = loadFile(AuctionContentSchema, contentFile(`games/${gameId}`, lang));
+      return (id, deps) => new AuctionSession(id, game, content, deps);
     }
   }
 }

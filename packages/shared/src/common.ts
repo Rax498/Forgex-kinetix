@@ -1,7 +1,7 @@
 // Shared by every event type: config, intents, the common parts of views, messages.
 import { z } from 'zod';
 
-export const EVENT_TYPES = ['quest', 'talk'] as const;
+export const EVENT_TYPES = ['quest', 'talk', 'auction'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 /** Host modules: the same engine, set up for a kind of room. Shown as groups on the host's first screen. */
@@ -69,6 +69,8 @@ export const IntentSchema = z.discriminatedUnion('type', [
   /** Speak button on the laptop: an answer for whoever's turn it is. */
   z.object({ type: z.literal('actFor'), turnId: z.string(), text: z.string().trim().min(1).max(600) }),
   // player
+  /** Auction buzzer: bid on the current lot. No amount = the next valid bid. */
+  z.object({ type: z.literal('bid'), lotId: z.string(), amount: z.number().int().positive().optional() }),
   z.object({ type: z.literal('join'), roomId: z.string(), name: z.string().trim().min(1).max(20) }),
   z.object({ type: z.literal('resume'), roomId: z.string(), playerId: z.string() }),
   z.object({ type: z.literal('pickHero'), hero: z.string() }),

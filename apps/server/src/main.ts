@@ -2,6 +2,7 @@
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { createLlm } from './ai';
+import { handleApi } from './api/v1';
 import { config } from './config';
 import { loadLanguage } from './content/load';
 import type { RoomSummary } from '@app/shared';
@@ -48,6 +49,7 @@ function json(res: http.ServerResponse, status: number, body: unknown) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://local');
   if (url.pathname.startsWith('/api/voice/') && (await handleVoice(req, res, url, { sessions, lang }))) return;
+  if (await handleApi(req, res, url, { sessions, catalog, baseUrl, joinUrl })) return;
   if (url.pathname === '/api/health') {
     const theme = config.theme || catalog.games.find((g) => g.id === config.game)?.theme;
     return json(res, 200, { ok: true, app: config.appName, theme, llm: llm.name, lang: lang.code, defaultGame: config.game });

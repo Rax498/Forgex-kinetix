@@ -42,7 +42,13 @@
     "talk_report_summary": "{total} ಜನರಲ್ಲಿ {passed} ಜನ ಉತ್ತೀರ್ಣರಾಗಿದ್ದಾರೆ, ಸರಾಸರಿ ಅಂಕ {avg}%.",
     "voice_hello": "ಎಲ್ಲರಿಗೂ ನಮಸ್ಕಾರ, ನಾನು ನಿಮ್ಮ ನಿರೂಪಕ. ನೀವು ಸಿದ್ಧರಾದಾಗ ಪ್ರಾರಂಭಿಸೋಣ.",
     "voice_wait": "ಒಂದು ಕ್ಷಣ, ದಯವಿಟ್ಟು.",
-    "voice_turn": "{name}, ಈಗ ನಿಮ್ಮ ಸರದಿ."
+    "voice_turn": "{name}, ಈಗ ನಿಮ್ಮ ಸರದಿ.",
+    "auction_call": "{name}, {role}.",
+    "auction_lot": "ಲಾಟ್ {number}. {call} ಮೂಲ ಬೆಲೆ {base} {unit}.",
+    "auction_bid": "{team} ಬಿಡ್: {amount} {unit}",
+    "auction_sold": "ಮಾರಾಟವಾಯಿತು! {name} ಅವರು {amount} {unit}ಗೆ {team} ತಂಡಕ್ಕೆ.",
+    "auction_unsold": "ಯಾವ ಬಿಡ್ ಬರಲಿಲ್ಲ. {name} ಮಾರಾಟವಾಗಲಿಲ್ಲ.",
+    "auction_summary": "ಹರಾಜು ಮುಗಿಯಿತು: {sold} ಆಟಗಾರರು ಮಾರಾಟವಾದರು, {team} ತಂಡ ಹೆಚ್ಚು ಖರ್ಚು ಮಾಡಿತು, {amount} {unit}."
   },
   "mock": {
     "success": "{name} tries to {words}, and it works.",

@@ -7,8 +7,8 @@ import { t } from '../i18n';
 import { AppBar, Card, Label, PageHeader, useTheme } from '../ui';
 import { MODULE_ICONS } from './modules';
 
-/** The product's main job. The other modules run on the same engine and sit under "More". */
-const FOCUS: Module = 'learning';
+/** The module shown first. The other modules run on the same engine and follow under "More". */
+const FOCUS: Module = 'gaming';
 
 export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: string, prompt: string) => void }) {
   const [games, setGames] = useState<GameSummary[]>([]);
@@ -22,7 +22,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
       .then((r) => r.json())
       .then((list: GameSummary[]) => {
         setGames(list);
-        setPicked((p) => p ?? list.find((g) => g.module === 'learning')?.id ?? list[0]?.id ?? null);
+        setPicked((p) => p ?? list.find((g) => g.module === FOCUS)?.id ?? list[0]?.id ?? null);
       })
       .catch(() => {});
     fetch('/api/health')
@@ -88,7 +88,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
               return main ? (
                 groups
               ) : (
-                <details key="more" className="group" open={!!game && game.module !== FOCUS}>
+                <details key="more" className="group" open>
                   <summary className="cursor-pointer border-t border-base-300 pt-6 font-bold text-base-content/70">
                     {t(lang, 'setup_more')}
                   </summary>
@@ -108,14 +108,14 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
                     <div className="truncate font-bold">{game.title}</div>
                   </div>
                 </div>
-                {game.type === 'talk' && (
+                {game.type !== 'quest' && (
                   <label className="space-y-1">
-                    <Label>{t(lang, 'setup_material')}</Label>
+                    <Label>{t(lang, game.type === 'auction' ? 'setup_lots' : 'setup_material')}</Label>
                     <textarea
                       className="textarea min-h-44 w-full text-base"
                       value={material}
                       onChange={(e) => setMaterial(e.target.value)}
-                      placeholder={t(lang, 'setup_material_hint')}
+                      placeholder={t(lang, game.type === 'auction' ? 'setup_lots_hint' : 'setup_material_hint')}
                       maxLength={4000}
                     />
                   </label>

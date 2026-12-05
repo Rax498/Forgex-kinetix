@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ClipboardCheck, FileText, LogIn, Mic, Radio } from 'lucide-react';
+import { ArrowRight, Blocks, Gavel, LogIn, Mic, Radio } from 'lucide-react';
 import { Host } from './host/Host';
 import { Ops } from './host/Ops';
 import { t } from './i18n';
@@ -52,7 +52,7 @@ function Home() {
           </div>
           {/* How it works: one job, three steps. */}
           <ol className="grid gap-3 sm:grid-cols-3">
-            {[FileText, Mic, ClipboardCheck].map((Icon, i) => (
+            {[Gavel, Mic, Blocks].map((Icon, i) => (
               <li key={i} className="space-y-2 rounded-box border border-base-300 bg-base-100 p-4">
                 <span className="grid size-10 place-items-center rounded-field bg-primary/10 text-primary">
                   <Icon className="size-5" aria-hidden />
@@ -99,7 +99,12 @@ function Home() {
 }
 
 export function App() {
-  const [route, roomId] = useHash().replace(/^#\/?/, '').split('/');
+  const [route, roomId, hostKey] = useHash().replace(/^#\/?/, '').split('/');
+  if (route === 'host' && roomId && hostKey) {
+    // A host link from the API: take over that room, then drop the key from the address bar.
+    sessionStorage.setItem('host-session', JSON.stringify({ roomId: roomId.toUpperCase(), hostKey }));
+    history.replaceState(null, '', '#/host');
+  }
   if (route === 'host') return <Host />;
   if (route === 'ops') return <Ops />;
   if (route === 'play' && roomId) return <Player roomId={roomId.toUpperCase()} />;

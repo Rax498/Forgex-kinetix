@@ -36,4 +36,6 @@ export const config = {
   publicUrl: (env.PUBLIC_URL || '').replace(/\/$/, ''),
   /** Hey Koala voice (needs PUBLIC_URL with https, e.g. ngrok). */
   heykoalaKey: env.HEYKOALA_API_KEY || '',
+  /** Host API (/api/v1): if set, other apps must send it as "x-api-key" to create rooms. */
+  apiKey: env.API_KEY || '',
 };
