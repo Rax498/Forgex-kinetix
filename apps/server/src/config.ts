@@ -34,4 +34,6 @@ export const config = {
   port: Number(env.PORT || 3001),
   webPort: Number(env.WEB_PORT || 5173),
   publicUrl: (env.PUBLIC_URL || '').replace(/\/$/, ''),
+  /** Hey Koala voice (needs PUBLIC_URL with https, e.g. ngrok). */
+  heykoalaKey: env.HEYKOALA_API_KEY || '',
 };

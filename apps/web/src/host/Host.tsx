@@ -9,6 +9,7 @@ import { QuestTable } from './QuestTable';
 import { Setup } from './Setup';
 import { TalkReport } from './TalkReport';
 import { TalkTable } from './TalkTable';
+import { VoicePanel } from './VoicePanel';
 
 const KEY = 'host-session';
 type Saved = { roomId: string; hostKey: string };
@@ -40,6 +41,7 @@ function useReadAloud(view: HostView | null, enabled: boolean) {
 export function Host() {
   const [readAloud, setReadAloud] = useState(true);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(loadSaved);
   const { view, error, setError, connected, send } = useConnection<HostView>({
     onOpen: (send) => {
@@ -60,7 +62,7 @@ export function Host() {
   });
   const current = saved && view?.roomId === saved.roomId ? view : null;
   useTheme(current?.theme);
-  useReadAloud(current, readAloud);
+  useReadAloud(current, readAloud && !voiceOn); // Hey Koala speaks when voice is on
   useEffect(() => {
     if (current) document.title = current.appName;
   }, [current?.appName]);
@@ -91,7 +93,8 @@ export function Host() {
   }
 
   const { lang } = current;
-  const speak = (text: string) => current.turn && send({ type: 'actFor', turnId: current.turn.turnId, text });
+  // With Hey Koala on, the agent listens; the browser Speak button is only the fallback.
+  const speak = voiceOn ? undefined : (text: string) => current.turn && send({ type: 'actFor', turnId: current.turn.turnId, text });
   const skip = () => send({ type: 'skip' });
   const ended = current.phase === 'ended';
 
@@ -105,6 +108,7 @@ export function Host() {
           <AiBadge view={current} />
           {!connected && <span className="badge badge-warning">{t(lang, 'connecting')}</span>}
         </div>
+        {!ended && <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />}
         <label className="label cursor-pointer gap-2">
           <span className="text-sm">🔊 {t(lang, 'read_aloud')}</span>
           <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />

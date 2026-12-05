@@ -3,6 +3,7 @@
   "speechCode": "en-IN",
   "aiLanguageLine": "Write everything people will hear or read in simple, vivid English.",
   "voice": {
+    "name": "English",
     "stt": {
       "provider": "sarvam",
       "config": {
@@ -36,7 +37,10 @@
     "talk_timeout": "{name} ran out of time. We will come back to this one.",
     "talk_skipped": "We move on from {name}.",
     "talk_unchecked": "I could not check that answer just now. A good answer covers: {points}.",
-    "talk_report_summary": "{passed} of {total} people passed, with an average score of {avg}%."
+    "talk_report_summary": "{passed} of {total} people passed, with an average score of {avg}%.",
+    "voice_hello": "Hello everyone, I am your host. Let us begin when you are ready.",
+    "voice_wait": "One moment, please.",
+    "voice_turn": "{name}, it is your turn."
   },
   "mock": {
     "success": "{name} tries to {words}, and it works.",
@@ -146,6 +150,20 @@
     "retrain": "Re-train",
     "download_csv": "Download CSV",
     "result_done": "Session complete",
-    "result_stopped": "Session ended"
+    "result_stopped": "Session ended",
+    "voice_start": "Start voice",
+    "voice_stop": "Stop voice",
+    "voice_mute": "Mute",
+    "voice_unmute": "Unmute",
+    "voice_status_connecting": "Connecting…",
+    "voice_status_listening": "Listening",
+    "voice_status_thinking": "Thinking",
+    "voice_status_speaking": "Speaking",
+    "voice_status_ended": "Voice ended",
+    "error_voice_no_key": "Voice needs HEYKOALA_API_KEY in .env",
+    "error_voice_needs_public_url": "Voice needs a public https address (PUBLIC_URL, e.g. ngrok)",
+    "error_voice_start_failed": "Could not start voice. Try again.",
+    "error_microphone_failed": "Microphone blocked. Allow the microphone and try again.",
+    "error_connect_failed": "Could not connect voice. Try again."
   }
 }

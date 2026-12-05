@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { Card, Countdown, PlayerChip, VerdictBadge } from '../ui';
 import { SpeakButton } from './SpeakButton';
 
-export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSkip: () => void; onSpeak: (text: string) => void }) {
+export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSkip: () => void; onSpeak?: (text: string) => void }) {
   const { lang, turn, prompt, lastCheck } = view;
   const seconds = useCountdown(turn?.msLeft);
   const turnPlayer = view.players.find((p) => p.id === turn?.playerId);
@@ -77,7 +77,7 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
                 </div>
                 {view.phase === 'answering' && <Countdown seconds={seconds} totalMs={turn.msTotal} />}
               </div>
-              {view.phase === 'answering' && <SpeakButton lang={lang} playerName={turnPlayer.name} onText={onSpeak} />}
+              {view.phase === 'answering' && onSpeak && <SpeakButton lang={lang} playerName={turnPlayer.name} onText={onSpeak} />}
             </div>
           </div>
         )}

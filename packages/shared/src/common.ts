@@ -27,7 +27,8 @@ export const LanguageSchema = z.object({
   code: z.string(),
   speechCode: z.string(),
   aiLanguageLine: Text,
-  voice: z.object({ stt: z.unknown(), tts: z.unknown() }),
+  /** Hey Koala voice: language name for the agent, Sarvam speech-to-text and text-to-speech config. */
+  voice: z.object({ name: z.string().default('English'), stt: z.unknown(), tts: z.unknown() }),
   lines: z.record(z.string(), z.string()),
   mock: z.record(z.string(), z.string()),
   ui: z.record(z.string(), z.string()),

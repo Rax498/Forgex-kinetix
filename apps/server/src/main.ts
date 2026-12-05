@@ -10,6 +10,7 @@ import { loadCatalog } from './events';
 import { TalkSession } from './events/talk/session';
 import { recordEvent } from './store/log';
 import { attachWs } from './transport/ws';
+import { handleVoice } from './voice/heykoala';
 
 const lang = loadLanguage(config.lang);
 const catalog = loadCatalog(config.lang);
@@ -43,8 +44,9 @@ function json(res: http.ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://local');
+  if (url.pathname.startsWith('/api/voice/') && (await handleVoice(req, res, url, { sessions, lang }))) return;
   if (url.pathname === '/api/health') {
     const theme = config.theme || catalog.games.find((g) => g.id === config.game)?.theme;
     return json(res, 200, { ok: true, app: config.appName, theme, llm: llm.name, lang: lang.code, defaultGame: config.game });

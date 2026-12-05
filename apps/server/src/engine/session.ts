@@ -62,6 +62,10 @@ export abstract class Session<P extends BasePlayer = BasePlayer> {
   log: LogLine[] = [];
   result: Result | null = null;
   aiStatus: AiStatus = 'ok';
+  /** Hey Koala voice call: a per-session secret in the webhook and tool URLs. */
+  voiceSecret: string | null = null;
+  /** Log id of the last line handed to the voice agent. */
+  private voiceSpokenId = -1;
   private seq = 0;
   private timer: NodeJS.Timeout | undefined;
 
@@ -120,6 +124,21 @@ export abstract class Session<P extends BasePlayer = BasePlayer> {
     if (this.phase === 'ended') return;
     this.onStop();
     this.finish('stopped');
+  }
+
+  /**
+   * What the voice agent should say now: every new host line since the last call (answers people
+   * gave are left out), plus whose turn it is. Marks them as spoken.
+   */
+  takeVoiceText(): string {
+    const fresh = this.log.filter((l) => l.id > this.voiceSpokenId && l.kind !== 'action');
+    this.voiceSpokenId = this.log.at(-1)?.id ?? this.voiceSpokenId;
+    const parts = fresh.map((l) => l.text);
+    if (this.turn && this.phase !== 'ended') {
+      const next = this.line('voice_turn', { name: this.player(this.turn.playerId).name });
+      if (!parts.some((p) => p.includes(this.player(this.turn!.playerId).name))) parts.push(next);
+    }
+    return parts.join(' ');
   }
 
   // ---------- helpers for event types ----------

@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { Card, Countdown, PlayerChip, RollCard, SceneCard, StoryLog, TideMeter } from '../ui';
 import { SpeakButton } from './SpeakButton';
 
-export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onSkip: () => void; onSpeak: (text: string) => void }) {
+export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onSkip: () => void; onSpeak?: (text: string) => void }) {
   const { lang, turn } = view;
   const seconds = useCountdown(turn?.msLeft);
   const turnPlayer = view.players.find((p) => p.id === turn?.playerId);
@@ -47,7 +47,7 @@ export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onS
                 </div>
                 {view.phase === 'acting' && <Countdown seconds={seconds} totalMs={turn.msTotal} />}
               </div>
-              {view.phase === 'acting' && <SpeakButton lang={lang} playerName={turnPlayer.name} onText={onSpeak} />}
+              {view.phase === 'acting' && onSpeak && <SpeakButton lang={lang} playerName={turnPlayer.name} onText={onSpeak} />}
             </div>
           </div>
         )}
