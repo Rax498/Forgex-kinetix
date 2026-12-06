@@ -69,6 +69,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
               disabled={busy}
               onClick={() => {
                 setBusy(true);
+                setTimeout(() => setBusy(false), 8000); // re-enable if creating fails
                 onCreate(game.id, material);
               }}
             >

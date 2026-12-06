@@ -49,7 +49,7 @@ const urls = (base: string, s: Session) => {
 /** The agent config our webhook returns (guide section 2). */
 function agentConfig(s: Session, lang: Language) {
   const u = urls(config.publicUrl, s);
-  const first = s.takeVoiceText() || lang.lines.voice_hello;
+  const first = s.takeVoiceText({ latestOnly: true }) || lang.lines.voice_hello;
   return {
     system_prompt: agentPrompt(lang.voice.name),
     model_type: 'standard',

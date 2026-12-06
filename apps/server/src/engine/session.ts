@@ -130,8 +130,10 @@ export abstract class Session<P extends BasePlayer = BasePlayer> {
    * What the voice agent should say now: every new host line since the last call (answers people
    * gave are left out), plus whose turn it is. Marks them as spoken.
    */
-  takeVoiceText(): string {
-    const fresh = this.log.filter((l) => l.id > this.voiceSpokenId && l.kind !== 'action');
+  takeVoiceText(opts: { latestOnly?: boolean } = {}): string {
+    let fresh = this.log.filter((l) => l.id > this.voiceSpokenId && l.kind !== 'action');
+    // Joining mid-session: only the latest line (the current situation), not everything so far.
+    if (opts.latestOnly) fresh = fresh.slice(-1);
     this.voiceSpokenId = this.log.at(-1)?.id ?? this.voiceSpokenId;
     const parts = fresh.map((l) => l.text);
     if (this.turn && this.phase !== 'ended') {

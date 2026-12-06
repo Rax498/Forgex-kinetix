@@ -108,7 +108,8 @@ export function Host() {
           <AiBadge view={current} />
           {!connected && <span className="badge badge-warning">{t(lang, 'connecting')}</span>}
         </div>
-        {!ended && <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />}
+        {/* Voice once the session runs, so the agent opens with the briefing or current situation. */}
+        {!ended && current.phase !== 'lobby' && current.phase !== 'preparing' && <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />}
         <label className="label cursor-pointer gap-2">
           <span className="text-sm">🔊 {t(lang, 'read_aloud')}</span>
           <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />

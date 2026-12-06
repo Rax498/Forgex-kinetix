@@ -23,8 +23,27 @@ function lanAddress(): string {
   }
   return 'localhost';
 }
-const baseUrl = config.publicUrl || `http://${lanAddress()}:${config.webPort}`;
-const joinUrl = (roomId: string) => `${baseUrl}/#/play/${roomId}`;
+// PUBLIC_URL=auto (or empty): use the running ngrok tunnel's address, re-checked every 10 s,
+// so a restarted tunnel with a new address doesn't break the QR code or voice.
+const autoUrl = !config.publicUrl || config.publicUrl === 'auto';
+async function findNgrokUrl() {
+  try {
+    const r = await fetch('http://127.0.0.1:4040/api/tunnels', { signal: AbortSignal.timeout(2000) });
+    const { tunnels } = (await r.json()) as { tunnels: { public_url: string }[] };
+    const url = tunnels.find((t) => t.public_url.startsWith('https://'))?.public_url ?? '';
+    if (url && url !== config.publicUrl) console.log(`[server] public address (ngrok): ${url}`);
+    config.publicUrl = url;
+  } catch {
+    config.publicUrl = ''; // no tunnel running: phones on the same Wi-Fi only
+  }
+}
+if (autoUrl) {
+  config.publicUrl = '';
+  void findNgrokUrl();
+  setInterval(findNgrokUrl, 10_000).unref();
+}
+const baseUrl = () => config.publicUrl || `http://${lanAddress()}:${config.webPort}`;
+const joinUrl = (roomId: string) => `${baseUrl()}/#/play/${roomId}`;
 
 let broadcast: (s: Session) => void = () => {};
 const sessions = new Sessions((id, gameId) =>
@@ -74,5 +93,5 @@ broadcast = attachWs({ server, sessions, defaultGameId: config.game, joinUrl });
 server.listen(config.port, () => {
   console.log(`[server] ${config.appName} on :${config.port}  lang=${lang.code} llm=${llm.name}`);
   console.log(`[server] events: ${catalog.games.map((g) => `${g.id} (${g.type})`).join(', ')}`);
-  console.log(`[server] laptop: http://localhost:${config.webPort}/#/host   phones join via ${baseUrl}`);
+  console.log(`[server] laptop: http://localhost:${config.webPort}/#/host   phones join via ${baseUrl()}`);
 });
