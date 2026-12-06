@@ -1,7 +1,7 @@
 # AI host engine: build plan (4 Dec 2026, direction updated 5 Dec)
 
 This is the only current plan. `forgex-build-plan.md` and `forgex-full-plan.md` are old.
-Status: 5 Dec evening, PROPOSED direction: group training for frontline teams (Part 3), waiting for the team to confirm. Part 1 is the quest, the engine's first event.
+Status: 6 Dec. Direction: a general AI host for live rooms (Part 4). The frontline-training pitch in Part 3 was not taken up; its engine work stays. Part 1 is the quest, the engine's first event.
 **[test]** = unknown until tried.
 
 # Part 1: Concept
@@ -388,3 +388,124 @@ If nobody feels pain at question 2, say so in the pitch and adjust the customer,
 - Claude through OpenRouter is the AI; the mock is only for tests and offline work.
 - New text: `languages/en.json`. New look: a theme in `themes.css`. New event: a folder in `games/`.
 - Change this plan when a decision changes, in small edits.
+
+# Part 4: One host that runs a whole event (branch `demo`, 6 Dec; approved)
+
+Branch `demo` starts from `live-auction` (its look and its template picker). `master`, `placement-gd`
+and `live-auction` are left as they are.
+
+## 4.1 The idea
+**An event = a host persona + a voice + a timed running order of tools.** The host is one AI with one
+personality. Each tool is something it knows how to run with a room. During the event the host keeps
+time and, when the event drifts, proposes a change; the organiser approves; code applies it.
+Templates are ready-made events (one click, or "Customise" to open them in the builder).
+
+**Who decides what (the rule for every feature below):**
+| Who | Decides |
+|---|---|
+| Code | turns, timers, scores, groups, the clock of the event, which changes are possible |
+| AI | content from the organiser's prompt, judging answers, feedback, the host's spoken words |
+| Organiser | the running order, the persona and voice, and every change during the event (Approve) |
+| Voice (Hey Koala) | nothing: it hears and speaks |
+
+## 4.2 Words used on screen
+| Word | Meaning | In code |
+|---|---|---|
+| Tool | One thing the host can run with a room | an engine: `talk` (check, discussion), `poll`, `auction`, `quest` (story) |
+| Block | One tool in the event: its prompt, settings and planned minutes | `ShowBlock` |
+| Persona | Host name and way of speaking; used in every AI call and the voice agent | `persona` |
+| Voice | Language and speaker of the host for this event | `voice: { lang, speaker }` |
+| Breakout | A block run in parallel groups (e.g. 60 students -> 10 GDs of 6) | `breakout: { size }` |
+| Console | The organiser's screen: running order, clock, groups, Approve buttons | `#/host` during a show |
+
+## 4.3 What we build, by priority
+**Must (the demo depends on it)**
+1. **Tool library** (`GET /api/tools`, page `#/tools`): each tool with what the AI does, what code does,
+   its settings and the templates that use it. Tools not built yet are shown as "Planned". A card
+   "Add your own tool" shows the 3 steps for a developer (a folder in `apps/server/src/events/`,
+   one entry in `tools.ts`, one screen pair).
+2. **Event builder** (Host a session -> "Build your own"): event name; persona (name + style, with ready
+   choices such as "Upbeat MC", "Calm trainer", "Strict GD moderator"); voice (language, speaker);
+   blocks: add from the library, remove, move up or down (up to 6), a prompt per block, settings
+   (questions or rounds, seconds per turn), planned minutes. Saved in the browser ("My events").
+   Every template except the quest gets "Customise". One ready recipe: "College Fest Night".
+3. **Show session** (`events/show/session.ts`): runs the blocks in order with the same people. Each
+   block is a normal session of its tool (the tools are not changed). Between blocks the console
+   shows that block's result and "Next: ...". At the end: a leaderboard over all blocks.
+4. **Persona and voice per event:** `Session.ai()` puts the persona before every AI task's
+   instructions; the Hey Koala agent gets the persona name and the event's language and speaker
+   (both language files are loaded at start; `APP_LANG` becomes the default only).
+5. **Event clock and changes:** each block has planned minutes. Code tracks behind/ahead. When a block
+   ends more than 2 minutes off plan, code works out the possible changes (fewer questions or rounds
+   in the next blocks, shorter turns, drop a block marked optional, or add a bonus round if early);
+   the console shows them; the host says the approved change in persona. Organiser also has
+   Extend +2 min, Skip block, and Move block buttons at any time.
+
+**Next (if Must is done)**
+6. **Breakouts for discussion blocks:** one join code for everyone. At a breakout block, code splits
+   people into groups of `size` (a group under 3 joins another), creates one room per group and moves
+   each phone to its group automatically. The console shows every group live; one combined report.
+   Voice: the laptop speaks only to the main room; each group is run on its phones (screen text and
+   phone microphone). A group can open its own shared screen on any laptop with a group link.
+7. **Live poll tool:** the whole room votes at once; AI writes questions from the prompt; code counts.
+8. **Announce to all rooms** from the console (shown on every screen and read by the host).
+
+**Describe only, in the pitch:** late joiners added to the next block, dropouts skipped and small
+groups merged automatically, backup blocks when the AI is offline, Q&A queue and buzzer tools,
+more than one stage.
+
+## 4.4 Rules kept
+- A tool's own session is not changed to fit a show; the show copies people in and reads its log.
+- **Story quest is a tool too.** In a show there is no hero-picking lobby, so code gives heroes in join order at the
+  block start. Only 4 heroes exist, so a quest block takes at most 4 people (today `maxPlayers: 5` lets a 5th person
+  join who can never pick a hero: fix to 4). Its story comes from `worlds/village/` only; the prompt is not used yet.
+  Next: the AI writes a short world (4 scenes, goals, items) from the organiser's prompt, checked by `WorldSchema`.
+- The AI never changes the running order itself; every change goes through Approve.
+- Scores: a block's points add to the person's total. Auction and poll add 0.
+- Text in `languages/<code>.json`; before commit: `npm run typecheck`, `npm test`.
+- **[test]** which Sarvam `bulbul:v3` speakers work for `en-IN` and `kn-IN` (only `aditya` is used today).
+
+## 4.5 Order
+| # | Task | Done when |
+|---|---|---|
+| 1 | Shared types: `ShowSpec` (persona, voice, blocks, minutes, optional, breakout), tools list | typecheck |
+| 2 | Show session, persona in AI calls, per-event language and speaker, `/api/tools`, `createRoom {show}` + tests | a 3-block show runs to the end with the mock AI |
+| 3 | Builder and tool library screens; between-blocks and final screens | built in the browser, run with 2 phones |
+| 4 | Event clock, change options, Approve / Extend / Skip / Move + tests | a late block gives options; Approve changes the next block |
+| 5 | Breakouts (Next 6) | 7 bots split into groups of 3-4 and both groups finish |
+| 6 | Poll, Announce (Next 7, 8) | |
+| 7 | Demo script (4.6), README, backup video | rehearsed twice |
+
+## 4.6 Demo (3 minutes)
+1. Tool library: "this is what our host can do".
+2. Builder: "Placement Day", persona "Meera, strict but kind GD moderator", voice English;
+   blocks: briefing check (3 min) -> GD in breakouts of 3 (8 min) -> quiz (3 min). Create; judges scan.
+3. Run one check turn; then the GD splits the judges into groups on their phones; the console shows
+   both groups live. Show the clock "4 min behind" and approve "quiz: 3 questions -> 2".
+4. Final leaderboard and the combined report. "One coordinator, any number of students. The same
+   host runs fest nights and auctions: same engine, different tools."
+
+## 4.7 Tool ideas (brainstorm 6 Dec; none built)
+Tools are grouped by how the host manages the room. The library page shows these groups.
+| Shape | Tool | AI does | Code does | Reuses | Good for |
+|---|---|---|---|---|---|
+| One by one | Mock interview | asks, follows up once, scores on a rubric | turns, timer, report | talk | placement cells |
+| One by one | Role-play | plays a customer or a manager; the person handles it | turns, rubric score | talk | placements, sales training |
+| One by one | Just a Minute | judges hesitation, repetition, going off topic | 60 s clock, challenges, points | talk | college fests |
+| One by one | Pitch round | scores a 60 s pitch on a rubric; the room votes too | clock, votes, ranking | talk + poll | ForgeX-style events, clubs |
+| Everyone at once | Live poll | writes questions from the prompt | counts votes | new | icebreakers, decisions |
+| Everyone at once | Buzzer quiz | writes questions, judges the spoken answer | first buzz wins the turn, scores | talk + poll | fests, quiz clubs |
+| Everyone at once | Audience Q&A | merges duplicates, flags off-topic, ranks | queue, upvotes | new | talks, conferences (big events) |
+| Everyone at once | Word cloud and pulse | groups answers into themes, sums up the room | collects, counts | poll | workshops, feedback |
+| Teams | Team quiz battle | questions and rulings | teams, rounds, scores | talk | fests, classrooms |
+| Teams | Clue hunt | writes clues from the venue or topic, judges answers | stages, hints, timer | talk | fests, onboarding |
+| Story | Story quest | narrates, rules on actions | dice, tide, win or lose | quest | game nights |
+| Story | Story chain | keeps one shared story coherent, line by line | turns, vote for the best line | talk | icebreakers |
+| Story | Murder mystery | voices suspects, answers questions in role | private clues, vote, reveal | quest | game nights |
+| Event ops | Check-in | greets, checks one rule per team | attendance list | talk | scrims, workshops |
+| Event ops | Team maker | names the teams | balanced or random groups | breakouts | any big event |
+| Event ops | Lucky draw | builds suspense, announces | random winner, no repeats | new | fests |
+| Event ops | Announcer | says announcements in persona | schedule, sends to all rooms | console | multi-room events |
+
+Build first after the Must list: **Buzzer quiz** (crowd energy, mostly reuse), **Audience Q&A** (the big-event
+painkiller), **Mock interview** (the placement buyer), **Lucky draw** (very small).
