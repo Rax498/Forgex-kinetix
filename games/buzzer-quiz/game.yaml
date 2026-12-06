@@ -1,0 +1,15 @@
+# Event Host: a buzzer quiz. Each question goes to the whole room; the first to buzz on their phone
+# answers out loud and the AI judges it. A wrong answer re-opens the buzzers for the others.
+id: buzzer-quiz
+module: event
+type: talk
+mode: buzzer
+title: Buzzer Quiz
+description: The whole room races to buzz in on their phones. The first to buzz answers; the AI quizmaster judges.
+icon: bell
+theme: kinetix
+maxPlayers: 12
+prompts: 6
+turnSeconds: 20     # time to buzz, and time to answer after buzzing
+passPercent: 50
+points: { correct: 2, partly: 1, wrong: 0 }

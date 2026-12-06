@@ -2,13 +2,13 @@
 id: dm-quest
 module: social
 type: quest
-title: The Angry Sea Spirit
-description: A D&D-style team adventure. The AI is your Dungeon Master; work together to save the village.
+title: Dungeon Master
+description: A D&D-style team adventure. The AI is your Dungeon Master. Use the village story, or describe your own world and the AI builds it.
 icon: swords
 world: village
 theme: dungeon       # UI look; see apps/web/src/themes.css
 playScenes: 2        # demo: 2; full game: 4
-maxPlayers: 5
+maxPlayers: 4        # one hero each; there are 4 heroes
 heroes:
   warrior: { ability: strength }
   trickster: { ability: agility }

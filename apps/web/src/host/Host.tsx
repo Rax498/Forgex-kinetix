@@ -1,13 +1,15 @@
 // Laptop: the shared screen and voice. Setup -> lobby -> the event's screen -> result or report.
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Square, Volume2 } from 'lucide-react';
-import type { HostView } from '@app/shared';
+import type { HostView, ShowSpec } from '@app/shared';
 import { useConnection } from '../connection';
 import { pack, t } from '../i18n';
 import { AiBadge, AppBar, ResultBanner, useTheme } from '../ui';
 import { AuctionTable } from './AuctionTable';
+import { OpenTable } from './OpenTable';
 import { Lobby } from './Lobby';
 import { QuestTable } from './QuestTable';
+import { ShowBar, ShowFinale } from './ShowBar';
 import { Setup } from './Setup';
 import { TalkReport } from './TalkReport';
 import { TalkTable } from './TalkTable';
@@ -83,6 +85,10 @@ export function Host() {
           speechSynthesis?.cancel();
           send({ type: 'createRoom', gameId, prompt: prompt.trim() || undefined });
         }}
+        onCreateShow={(spec) => {
+          speechSynthesis?.cancel();
+          send({ type: 'createRoom', show: spec as ShowSpec }); // toSpec fills every field
+        }}
       />
     );
   }
@@ -96,9 +102,16 @@ export function Host() {
 
   const { lang } = current;
   // With Hey Koala on, the agent listens; the browser Speak button is only the fallback.
-  const speak = voiceOn ? undefined : (text: string) => current.turn && send({ type: 'actFor', turnId: current.turn.turnId, text });
+  const speak = voiceOn
+    ? undefined
+    : (text: string) =>
+        current.kind === 'open' ? send({ type: 'actFor', turnId: 'open', text }) : current.turn && send({ type: 'actFor', turnId: current.turn.turnId, text });
   const skip = () => send({ type: 'skip' });
-  const ended = current.phase === 'ended';
+  // A custom event shows a block's end screen between blocks; only the show's own end is the end.
+  const show = current.show;
+  const ended = current.phase === 'ended' && !show?.between;
+  const showFinale = !!show && ended;
+  const newGame = show?.between ? undefined : newSession;
 
   return (
     <main className="min-h-screen">
@@ -107,7 +120,8 @@ export function Host() {
         <span className="badge badge-neutral font-mono tracking-widest">{current.roomId}</span>
         <AiBadge view={current} />
         {!connected && <span className="badge badge-warning">{t(lang, 'connecting')}</span>}
-        {!ended && <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />}
+        {/* Voice once the session runs, so the agent opens with the briefing or current situation. */}
+        {!ended && current.phase !== 'lobby' && current.phase !== 'preparing' && <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />}
         <label className="label cursor-pointer gap-2 text-sm text-base-content">
           <Volume2 className="size-4" aria-hidden /> {t(lang, 'read_aloud')}
           <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />
@@ -123,15 +137,21 @@ export function Host() {
         )}
       </AppBar>
 
-      {current.phase === 'preparing' || current.phase === 'lobby' ? (
+      {show && show.clock && !showFinale && <ShowBar lang={lang} show={show} send={send} />}
+
+      {showFinale ? (
+        <ShowFinale lang={lang} show={show!} onNewGame={newSession} />
+      ) : current.phase === 'preparing' || current.phase === 'lobby' ? (
         <Lobby view={current} error={error} onStart={() => send({ type: 'start' })} />
+      ) : current.kind === 'open' ? (
+        <OpenTable view={current} onSkip={skip} onSpeak={speak} onTool={(tool) => send({ type: 'hostTool', tool })} onNewGame={newGame} />
       ) : current.kind === 'auction' ? (
         <AuctionTable view={current} onSkip={skip} />
-      ) : current.kind === 'talk' && ended ? (
-        <TalkReport view={current} hostKey={saved.hostKey} onNewGame={newSession} />
-      ) : ended ? (
+      ) : current.kind === 'talk' && current.phase === 'ended' ? (
+        <TalkReport view={current} hostKey={saved.hostKey} onNewGame={newGame} />
+      ) : current.phase === 'ended' ? (
         <section className="p-6 max-w-4xl mx-auto">
-          <ResultBanner view={current} onNewGame={newSession} />
+          <ResultBanner view={current} onNewGame={newGame} />
         </section>
       ) : current.kind === 'quest' ? (
         <QuestTable view={current} onSkip={skip} onSpeak={speak} />

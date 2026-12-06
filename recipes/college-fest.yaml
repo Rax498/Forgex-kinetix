@@ -1,0 +1,27 @@
+# A ready custom event: opens in the event builder, where the organiser can change everything.
+id: college-fest
+title: College Fest Night
+description: An MC runs a buzzer quiz, a mock player auction and a story game in a world the AI builds.
+persona:
+  name: Riya
+  style: Upbeat college-fest MC. Short, lively sentences and light jokes; cheers people on by name.
+lang: en
+blocks:
+  - activity: check
+    template: event-quiz
+    title: Buzzer quiz
+    count: 4
+    seconds: 20
+    minutes: 4
+    buzzer: true
+  - activity: auction
+    title: Mock player auction
+    count: 6
+    seconds: 10
+    minutes: 6
+  - activity: quest
+    title: Haunted hostel
+    material: A haunted college hostel on the night before exams. The lights keep going out and something is hiding the question papers.
+    count: 1
+    minutes: 5
+    optional: true

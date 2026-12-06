@@ -1,7 +1,10 @@
 // Talk event: the AI host gives each person a prompt, they answer, the AI scores the answer against
 // the organiser's material, and the organiser gets a report at the end.
+// Buzzer mode (host tool): each question goes to everyone and the first to buzz answers.
+import { randomUUID } from 'node:crypto';
 import type {
   GameMeta,
+  Intent,
   TalkCheck,
   TalkContent,
   TalkGame,
@@ -13,7 +16,7 @@ import type {
   TalkView,
   Verdict,
 } from '@app/shared';
-import { GameError, Session, type BasePlayer, type SessionDeps } from '../../engine/session';
+import { ANSWER_GRACE_MS, GameError, Session, type BasePlayer, type SessionDeps } from '../../engine/session';
 import { buildPackTask, checkAnswerTask, reportTask, type CheckResult, type ReportSummary } from './ai';
 
 interface Step {
@@ -31,6 +34,8 @@ export class TalkSession extends Session<BasePlayer> {
   checks: StoredCheck[] = [];
   lastCheck: TalkCheck | null = null;
   report: TalkReport | null = null;
+  /** Buzzer mode: the open buzz window (a new id each time it opens) and who has tried this question. */
+  buzz: { id: string; opensAt: number; endsAt: number; msTotal: number; tried: Set<string> } | null = null;
 
   constructor(
     id: string,
@@ -44,6 +49,16 @@ export class TalkSession extends Session<BasePlayer> {
   /** Group discussion: one topic, every person speaks in every round. */
   private get discussion(): boolean {
     return this.game.style === 'discussion';
+  }
+
+  /** The AI judge scores answers. Always on with the buzzer (someone has to be right). */
+  private get judged(): boolean {
+    return this.game.judge || this.buzzer;
+  }
+
+  /** Buzzer mode: questions go to everyone; not for discussions. */
+  private get buzzer(): boolean {
+    return this.game.mode === 'buzzer' && !this.discussion;
   }
 
   protected createPlayer(base: BasePlayer): BasePlayer {
@@ -62,11 +77,21 @@ export class TalkSession extends Session<BasePlayer> {
     this.changed();
   }
 
+  /** Custom events: fewer situations or rounds, or less time per answer (before the start only). */
+  adjust(change: { count?: number; seconds?: number }): void {
+    if (this.phase !== 'lobby' || !this.pack) return;
+    if (change.count) this.pack = { ...this.pack, prompts: this.pack.prompts.slice(0, Math.max(1, change.count)) };
+    if (change.seconds) this.game.turnSeconds = change.seconds;
+  }
+
   start(): void {
     if (this.phase !== 'lobby' || !this.pack) throw new GameError('game_started');
     if (this.players.length === 0) throw new GameError('need_players');
     const count = this.players.length;
-    if (this.discussion) {
+    if (this.buzzer) {
+      // One step per question; whoever buzzes first answers it.
+      this.steps = this.pack.prompts.map((_, i) => ({ playerId: '', promptIndex: i }));
+    } else if (this.discussion) {
       // Everyone speaks in every round; a different person opens each round.
       this.steps = this.pack.prompts.flatMap((_, round) =>
         this.players.map((_, k) => ({ playerId: this.players[(k + round) % count].id, promptIndex: round })),
@@ -86,11 +111,13 @@ export class TalkSession extends Session<BasePlayer> {
   }
 
   skip(): void {
+    if (this.phase === 'buzzing' && this.buzz) return this.noBuzz(this.buzz.id);
     if (!this.turn || (this.phase !== 'answering' && this.phase !== 'checking')) return;
     this.recordMissed('skipped', this.line('talk_skipped', { name: this.player(this.turn.playerId).name }));
   }
 
   async act(playerId: string, turnId: string, answer: string, via: 'voice' | 'text'): Promise<void> {
+    if (this.keepLate(playerId, turnId, answer, via)) return;
     if (this.phase !== 'answering' || !this.isCurrentTurn(turnId)) return; // late or repeated
     if (this.turn!.playerId !== playerId) throw new GameError('not_your_turn');
 
@@ -102,7 +129,10 @@ export class TalkSession extends Session<BasePlayer> {
     this.record({ t: 'answer', turnId, playerId, answer, via });
     this.changed();
 
-    const result = await this.ai(
+    // AI judge off: no AI call; the host thanks the person and moves on (nothing is scored).
+    const result: CheckResult = !this.judged
+      ? { verdict: 'unchecked', covered: [], feedback: this.line('talk_thanks', { name: p.name }) }
+      : await this.ai(
       checkAnswerTask({
         prompt: prompt.text,
         expected: prompt.expected,
@@ -112,9 +142,54 @@ export class TalkSession extends Session<BasePlayer> {
         uncheckedLine: this.line('talk_unchecked', { points: prompt.expected.join('; ') }),
         discussion: this.discussion ? { topic: this.pack!.title, earlier: this.earlierTurns() } : undefined,
       }),
-    );
+      );
     if (this.phase !== 'checking' || !this.isCurrentTurn(turnId)) return; // skipped or ended meanwhile
     this.applyCheck(p, answer, result);
+  }
+
+  handlePlayer(playerId: string, intent: Intent): void {
+    if (intent.type !== 'buzz') throw new GameError('bad_intent');
+    // Late buzzes (the window closed or someone was first) are ignored.
+    if (this.phase !== 'buzzing' || !this.buzz || this.buzz.id !== intent.buzzId) return;
+    if (this.buzz.tried.has(playerId)) throw new GameError('already_buzzed');
+    const p = this.player(playerId);
+    this.buzz.tried.add(playerId);
+    this.phase = 'answering';
+    this.startTurn(p.id, this.game.turnSeconds, (turnId) => this.timeout(turnId));
+    this.record({ t: 'buzz', playerId });
+    this.say(this.line('buzz_first', { name: p.name }));
+    this.changed();
+  }
+
+  /** Buzzer mode: open the buzzers for the current question (again, after a wrong answer). */
+  private openBuzz(again: boolean): void {
+    const prompt = this.currentPrompt()!;
+    const msTotal = this.game.turnSeconds * 1000;
+    const id = randomUUID();
+    this.turn = null;
+    this.phase = 'buzzing';
+    this.say(again ? this.line('buzz_again') : this.line('buzz_question', { number: this.stepIndex + 1, prompt: prompt.text }));
+    // The buzz clock starts when the host has finished reading the question.
+    const opensAt = this.speechDone();
+    this.buzz = { id, opensAt, endsAt: msTotal ? opensAt + msTotal : 0, msTotal, tried: again && this.buzz ? this.buzz.tried : new Set() };
+    if (msTotal) this.setTimer(opensAt + msTotal + ANSWER_GRACE_MS - Date.now(), () => this.noBuzz(id));
+    else this.clearTimer(); // no time limit: the host moves on with Skip
+    this.changed();
+  }
+
+  /** Buzzer mode: nobody buzzed in time; the host gives the answer and moves on. */
+  private noBuzz(id: string): void {
+    if (this.phase !== 'buzzing' || this.buzz?.id !== id) return;
+    this.clearTimer();
+    this.say(this.line('buzz_none', { points: this.currentPrompt()!.expected.join('; ') }), 'system');
+    this.nextStep();
+  }
+
+  /** After an answer: next step, or in buzzer mode re-open the buzzers if it was not right and someone is left. */
+  private afterAnswer(verdict: Verdict): void {
+    const left = this.players.some((p) => p.connected && !this.buzz?.tried.has(p.id));
+    if (this.buzzer && verdict !== 'correct' && left) return this.openBuzz(true);
+    this.nextStep();
   }
 
   // ---------- flow ----------
@@ -138,6 +213,7 @@ export class TalkSession extends Session<BasePlayer> {
       void this.finishWithReport();
       return;
     }
+    if (this.buzzer) return this.openBuzz(false);
     const step = this.steps[this.stepIndex];
     const p = this.player(step.playerId);
     this.phase = 'answering';
@@ -184,16 +260,36 @@ export class TalkSession extends Session<BasePlayer> {
   private applyCheck(p: BasePlayer, answer: string, result: CheckResult): void {
     this.store(p, answer, result.verdict, result.feedback, result.covered);
     this.say(result.feedback);
-    this.nextStep();
+    this.afterAnswer(result.verdict);
+  }
+
+  /** The last turn that ran out of time: words that arrive for it a little later are still kept. */
+  private missed: { turnId: string; playerId: string; check: StoredCheck; at: number } | null = null;
+
+  /**
+   * An answer for a turn whose time ran out (speech still being sent, a slow phone): keep the words on that
+   * person's record (report, CSV, later speakers in a discussion), marked late and not scored. Nothing is said,
+   * so the next speaker is not interrupted. Returns true if the answer was kept.
+   */
+  private keepLate(playerId: string, turnId: string, answer: string, via: 'voice' | 'text'): boolean {
+    const m = this.missed;
+    if (!m || m.turnId !== turnId || m.playerId !== playerId || m.check.answer || Date.now() - m.at > 60_000) return false;
+    m.check.answer = answer.slice(0, 600);
+    m.check.late = true;
+    this.record({ t: 'lateAnswer', turnId, playerId, answer, via });
+    this.changed();
+    return true;
   }
 
   /** No answer (time ran out or the host skipped). */
   private recordMissed(verdict: 'skipped', line: string): void {
     this.clearTimer();
     const p = this.player(this.turn!.playerId);
+    const turnId = this.turn!.turnId;
     this.store(p, '', verdict, line, []);
+    this.missed = { turnId, playerId: p.id, check: this.checks.at(-1)!, at: Date.now() };
     this.say(line, 'system');
-    this.nextStep();
+    this.afterAnswer(verdict);
   }
 
   // ---------- report ----------
@@ -225,20 +321,28 @@ export class TalkSession extends Session<BasePlayer> {
     this.phase = 'reporting';
     this.changed();
     const rows = this.rows();
+    if (!this.judged) {
+      // No judge: the report lists what people said; no AI summary, scores or pass marks.
+      const answered = this.checks.filter((c) => c.answer).length;
+      this.report = { scored: false, summary: this.line('talk_answers_summary', { n: answered, total: this.checks.length }), weakPoints: [], passPercent: 0, rows };
+      return this.finish('done');
+    }
     const fallback = this.codeSummary(rows);
     const facts = this.checks
       .map((c) => `- ${c.playerName}: "${c.prompt}" -> ${c.verdict}${c.missed.length ? `; missed: ${c.missed.join('; ')}` : ''}`)
       .join('\n');
     const summary = await this.ai(reportTask({ title: this.pack!.title, facts, lang: this.deps.lang, fallback }));
     if (this.phase !== 'reporting') return; // ended meanwhile
-    this.report = { ...summary, passPercent: this.game.passPercent, rows };
+    this.report = { ...summary, scored: true, passPercent: this.game.passPercent, rows };
     this.finish('done');
   }
 
   protected onStop(): void {
     if (this.checks.length) {
       const rows = this.rows();
-      this.report = { ...this.codeSummary(rows), passPercent: this.game.passPercent, rows };
+      this.report = this.judged
+        ? { ...this.codeSummary(rows), scored: true, passPercent: this.game.passPercent, rows }
+        : { scored: false, summary: this.line('talk_answers_summary', { n: this.checks.filter((c) => c.answer).length, total: this.checks.length }), weakPoints: [], passPercent: 0, rows };
     }
   }
 
@@ -267,10 +371,22 @@ export class TalkSession extends Session<BasePlayer> {
       ...this.baseView(),
       kind: 'talk',
       style: this.game.style,
+      mode: this.buzzer ? 'buzzer' : 'turns',
+      judged: this.judged,
+      buzz:
+        this.phase === 'buzzing' && this.buzz
+          ? {
+              id: this.buzz.id,
+              msLeft: Math.max(0, this.buzz.endsAt - Date.now()),
+              msTotal: this.buzz.msTotal,
+              msToOpen: Math.max(0, this.buzz.opensAt - Date.now()),
+              tried: this.players.filter((p) => this.buzz!.tried.has(p.id)).map((p) => p.name),
+            }
+          : null,
       title: this.pack?.title ?? this.meta.title,
       briefing: this.pack?.briefing ?? null,
       prompt:
-        prompt && (this.phase === 'answering' || this.phase === 'checking')
+        prompt && (this.phase === 'answering' || this.phase === 'checking' || this.phase === 'buzzing')
           ? this.discussion
             ? { index: this.steps[this.stepIndex].promptIndex + 1, total: this.pack!.prompts.length, text: prompt.text }
             : { index: this.stepIndex + 1, total: this.steps.length, text: prompt.text }
@@ -290,6 +406,7 @@ export class TalkSession extends Session<BasePlayer> {
       role: 'player',
       you: { id: p.id, name: p.name },
       yourTurn: this.phase === 'answering' && this.turn?.playerId === playerId,
+      canBuzz: this.phase === 'buzzing' && !!this.buzz && !this.buzz.tried.has(playerId),
       myResult: this.report?.rows.find((r) => r.playerId === playerId) ?? null,
     };
   }

@@ -16,6 +16,7 @@ import {
 import { GameError, Session, type BasePlayer, type SessionDeps } from '../../engine/session';
 import { ruleTask, type RulingContext } from './ai';
 import { applyEffects, resolveRoll, rollDie, tideLimit, tideLost } from './rules';
+import { buildWorldTask } from './world';
 
 export interface QuestPlayer extends BasePlayer {
   hero: HeroId | null;
@@ -37,7 +38,8 @@ export class QuestSession extends Session<QuestPlayer> {
   constructor(
     id: string,
     readonly game: QuestGame,
-    readonly world: World,
+    /** The hand-written world, or one the world builder wrote from the organiser's prompt. */
+    public world: World,
     deps: SessionDeps,
   ) {
     super(id, game as GameMeta, deps);
@@ -62,8 +64,15 @@ export class QuestSession extends Session<QuestPlayer> {
     return { ...base, hero: null, items: [] };
   }
 
-  async prepare(): Promise<void> {
-    // The world comes from worlds/<id>/<lang>.yaml. (AI world builder: later.)
+  /** Empty prompt: the world from worlds/<id>/<lang>.yaml. A prompt: the world builder writes a new world. */
+  async prepare(prompt?: string): Promise<void> {
+    if (prompt?.trim()) {
+      this.phase = 'preparing';
+      this.changed();
+      this.record({ t: 'prepare', worldPrompt: true });
+      this.world = await this.ai(buildWorldTask(prompt, this.game.playScenes, this.deps.lang, this.world));
+      if (this.phase === 'ended') return;
+    }
     this.phase = 'lobby';
     this.changed();
   }
@@ -77,6 +86,22 @@ export class QuestSession extends Session<QuestPlayer> {
     if (this.players.some((x) => x.hero === hero && x.id !== playerId)) throw new GameError('hero_taken');
     p.hero = hero;
     this.changed();
+  }
+
+  /** Custom events: fewer scenes, or less time per turn (before the start only). */
+  adjust(change: { count?: number; seconds?: number }): void {
+    if (this.phase !== 'lobby') return;
+    if (change.count) this.game.playScenes = Math.max(1, change.count);
+    if (change.seconds) this.game.rules.turnSeconds = change.seconds;
+  }
+
+  /** Custom events have no hero-picking lobby: give each person without a hero the next free one. */
+  autoHeroes(): void {
+    for (const p of this.players) {
+      if (p.hero) continue;
+      const free = HERO_IDS.find((h) => !this.players.some((x) => x.hero === h));
+      if (free) p.hero = free;
+    }
   }
 
   start(): void {

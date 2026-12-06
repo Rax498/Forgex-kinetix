@@ -55,16 +55,29 @@ export function useConnection<V extends HostView | PlayerView>(handlers: {
   return { view, error, setError, connected, send };
 }
 
-/** Seconds left on the current turn, counted down locally. */
-export function useCountdown(msLeft: number | undefined): number {
+/** Seconds left on the current turn, counted down locally. maxMs: never show more than the clock's total. */
+export function useCountdown(msLeft: number | undefined, maxMs?: number): number {
   const [left, setLeft] = useState(0);
   useEffect(() => {
     if (msLeft == null) return setLeft(0);
     const end = Date.now() + msLeft;
-    const tick = () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    const cap = maxMs ? Math.ceil(maxMs / 1000) : Infinity;
+    const tick = () => setLeft(Math.min(cap, Math.max(0, Math.ceil((end - Date.now()) / 1000))));
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [msLeft]);
+  }, [msLeft, maxMs]);
   return left;
+}
+
+/** True while the host is still speaking and the clock has not started yet. */
+export function useWaiting(msToOpen: number | undefined): boolean {
+  const [waiting, setWaiting] = useState(!!msToOpen);
+  useEffect(() => {
+    if (!msToOpen) return setWaiting(false);
+    setWaiting(true);
+    const id = setTimeout(() => setWaiting(false), msToOpen);
+    return () => clearTimeout(id);
+  }, [msToOpen]);
+  return waiting;
 }

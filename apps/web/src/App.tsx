@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Blocks, Gavel, LogIn, Mic, Radio } from 'lucide-react';
+import { ArrowRight, Blocks, Gavel, Library, LogIn, Mic, Radio } from 'lucide-react';
 import { Host } from './host/Host';
 import { Ops } from './host/Ops';
+import { LibraryPage } from './host/LibraryPage';
 import { t } from './i18n';
 import { Player } from './player/Player';
 import { AppBar, Card, Label, useTheme } from './ui';
@@ -31,6 +32,9 @@ function Home() {
   return (
     <main className="min-h-screen">
       <AppBar name={name}>
+        <a className="btn btn-ghost btn-sm" href="#/library">
+          <Library className="size-4" aria-hidden /> {t('en', 'setup_tools_link')}
+        </a>
         <a className="btn btn-ghost btn-sm" href="#/ops">
           <Radio className="size-4" aria-hidden /> {t('en', 'home_ops')}
         </a>
@@ -107,6 +111,7 @@ export function App() {
   }
   if (route === 'host') return <Host />;
   if (route === 'ops') return <Ops />;
+  if (route === 'library') return <LibraryPage />;
   if (route === 'play' && roomId) return <Player roomId={roomId.toUpperCase()} />;
   return <Home />;
 }

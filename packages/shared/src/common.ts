@@ -1,7 +1,9 @@
 // Shared by every event type: config, intents, the common parts of views, messages.
 import { z } from 'zod';
+import { PersonaSchema, ShowSpecSchema, type ShowInfo, type ActivityId } from './show';
 
-export const EVENT_TYPES = ['quest', 'talk', 'auction'] as const;
+/** Engines. 'show' is not a game.yaml type: it runs a running order of the others (events/show). */
+export const EVENT_TYPES = ['quest', 'talk', 'auction', 'open', 'show'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 /** Host modules: the same engine, set up for a kind of room. Shown as groups on the host's first screen. */
@@ -22,11 +24,23 @@ export const GameMetaSchema = z.object({
   /** UI theme name, defined in apps/web/src/themes.css (or a built-in daisyUI theme). */
   theme: z.string().default('kinetix'),
   maxPlayers: z.number().int().min(1).default(8),
+  /** The host's name and way of speaking, used in every AI call. */
+  persona: PersonaSchema.optional(),
 });
 export type GameMeta = z.infer<typeof GameMetaSchema>;
 
 /** What GET /api/games returns for the host's event picker. */
-export type GameSummary = Pick<GameMeta, 'id' | 'type' | 'module' | 'title' | 'description' | 'icon' | 'theme' | 'maxPlayers'>;
+export type GameSummary = Pick<GameMeta, 'id' | 'type' | 'module' | 'title' | 'description' | 'icon' | 'theme' | 'maxPlayers' | 'persona'> & {
+  /** The builder activity this template is a block of. */
+  activity: ActivityId | null;
+  /** The template's default material, shown in the builder when customising ('' if it has none). */
+  material: string;
+  /** The template's own number of situations / rounds / lots / scenes, and seconds per turn. */
+  count: number;
+  seconds: number;
+  /** Quiz templates: the buzzer is on. */
+  buzzer: boolean;
+};
 
 /** One live room, as GET /api/rooms lists it for the operations screen. No keys or answers. */
 export interface RoomSummary {
@@ -61,14 +75,33 @@ export type Language = z.infer<typeof LanguageSchema>;
 // ---------- Intents (browser -> server) ----------
 export const IntentSchema = z.discriminatedUnion('type', [
   // host
-  z.object({ type: z.literal('createRoom'), gameId: z.string().optional(), prompt: z.string().max(4000).optional() }),
+  z.object({
+    type: z.literal('createRoom'),
+    gameId: z.string().optional(),
+    prompt: z.string().max(4000).optional(),
+    /** A custom event from the builder; gameId and prompt are then ignored. */
+    show: ShowSpecSchema.optional(),
+  }),
   z.object({ type: z.literal('hostResume'), roomId: z.string(), hostKey: z.string() }),
   z.object({ type: z.literal('start') }),
   z.object({ type: z.literal('skip') }),
   z.object({ type: z.literal('endGame') }),
   /** Speak button on the laptop: an answer for whoever's turn it is. */
   z.object({ type: z.literal('actFor'), turnId: z.string(), text: z.string().trim().min(1).max(600) }),
+  // host, custom events only (start = start the next block)
+  z.object({ type: z.literal('applyChange'), id: z.string() }),
+  z.object({ type: z.literal('dismissChanges') }),
+  z.object({ type: z.literal('extendBlock') }),
+  z.object({ type: z.literal('skipBlock') }),
+  z.object({ type: z.literal('dropBlock'), index: z.number().int().min(0) }),
+  z.object({ type: z.literal('moveBlock'), index: z.number().int().min(0), dir: z.union([z.literal(-1), z.literal(1)]) }),
   // player
+  /** Flexible host: vote in the open poll. */
+  z.object({ type: z.literal('vote'), pollId: z.string(), option: z.number().int().min(0).max(5) }),
+  /** Laptop: run a host tool by hand (flexible host). */
+  z.object({ type: z.literal('hostTool'), tool: z.enum(['toss', 'dice']) }),
+  /** Buzzer quiz: buzz in to answer the open question. */
+  z.object({ type: z.literal('buzz'), buzzId: z.string() }),
   /** Auction buzzer: bid on the current lot. No amount = the next valid bid. */
   z.object({ type: z.literal('bid'), lotId: z.string(), amount: z.number().int().positive().optional() }),
   z.object({ type: z.literal('join'), roomId: z.string(), name: z.string().trim().min(1).max(20) }),
@@ -106,8 +139,11 @@ export interface TurnInfo {
   turnId: string;
   playerId: string;
   playerName: string;
+  /** Until the clock reaches 0 (counted from now, includes the wait below). */
   msLeft: number;
   msTotal: number;
+  /** The host is still speaking: the clock starts after this many ms (0 = it is running). */
+  msToOpen: number;
 }
 /** Fields every event's view has. `phase` is 'preparing' | 'lobby' | event phases | 'ended'. */
 export interface BaseView {
@@ -123,6 +159,8 @@ export interface BaseView {
   log: LogLine[];
   result: Result | null;
   aiStatus: AiStatus;
+  /** Set when the room runs a custom event (a show): the running order, clock and totals. */
+  show?: ShowInfo;
 }
 export interface HostFields {
   role: 'host';

@@ -1,11 +1,13 @@
 // Host API (v1): lets another app start and watch AI-hosted rooms without using our screens.
 //   GET  /api/v1/events                      the room types this server can host
 //   POST /api/v1/rooms {event, material?}    create a room; returns roomId, hostKey, joinUrl, hostUrl
+//   POST /api/v1/rooms {show: {...}}         create a custom event (persona, language, blocks); see ShowSpecSchema
 //   GET  /api/v1/rooms/<id>                  the room's live state (needs the room's host key)
 //   POST /api/v1/rooms/<id>/start | /end     start or end the room (needs the room's host key)
 // If API_KEY is set in .env, creating rooms and listing events need the header "x-api-key".
 // The host key goes in the header "x-host-key" (or ?key=). Browsers may call it from any site (CORS).
 import type http from 'node:http';
+import { ShowSpecSchema, type ShowSpec } from '@app/shared';
 import { config } from '../config';
 import { GameError, type Session } from '../engine/session';
 import type { Sessions } from '../engine/sessions';
@@ -22,10 +24,10 @@ function json(res: http.ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
-function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+export function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve) => {
     let raw = '';
-    req.on('data', (c) => (raw.length < 20_000 ? (raw += c) : undefined));
+    req.on('data', (c) => (raw.length < 60_000 ? (raw += c) : undefined));
     req.on('end', () => {
       try {
         const body = raw ? JSON.parse(raw) : {};
@@ -42,7 +44,13 @@ export async function handleApi(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   url: URL,
-  deps: { sessions: Sessions; catalog: EventCatalog; baseUrl: string; joinUrl: (roomId: string) => string },
+  deps: {
+    sessions: Sessions;
+    catalog: EventCatalog;
+    baseUrl: () => string;
+    joinUrl: (roomId: string) => string;
+    createShow: (spec: ShowSpec) => Session;
+  },
 ): Promise<boolean> {
   if (!url.pathname.startsWith('/api/v1/')) return false;
   const { sessions, catalog } = deps;
@@ -50,7 +58,7 @@ export async function handleApi(
 
   const path = url.pathname.slice('/api/v1'.length);
   const keyOk = !config.apiKey || req.headers['x-api-key'] === config.apiKey;
-  const links = (s: Session) => ({ joinUrl: deps.joinUrl(s.id), hostUrl: `${deps.baseUrl}/#/host/${s.id}/${s.hostKey}` });
+  const links = (s: Session) => ({ joinUrl: deps.joinUrl(s.id), hostUrl: `${deps.baseUrl()}/#/host/${s.id}/${s.hostKey}` });
 
   if (path === '/events' && req.method === 'GET') {
     if (!keyOk) return json(res, 401, { error: 'bad_api_key' }), true;
@@ -60,6 +68,18 @@ export async function handleApi(
   if (path === '/rooms' && req.method === 'POST') {
     if (!keyOk) return json(res, 401, { error: 'bad_api_key' }), true;
     const body = await readJson(req);
+    if (body.show !== undefined) {
+      const spec = ShowSpecSchema.safeParse(body.show);
+      if (!spec.success) return json(res, 400, { error: 'bad_show', issues: spec.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) }), true;
+      let s: Session;
+      try {
+        s = deps.createShow(spec.data);
+      } catch {
+        return json(res, 400, { error: 'bad_show' }), true;
+      }
+      s.prepare().catch((err) => console.error('[api] prepare failed:', (err as Error).message));
+      return json(res, 201, { roomId: s.id, hostKey: s.hostKey, event: 'custom', phase: s.phase, ...links(s) }), true;
+    }
     const event = String(body.event ?? '');
     if (!catalog.games.some((g) => g.id === event)) return json(res, 400, { error: 'unknown_event', events: catalog.games.map((g) => g.id) }), true;
     const material = typeof body.material === 'string' ? body.material.slice(0, 4000) : undefined;

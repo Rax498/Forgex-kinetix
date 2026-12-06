@@ -1,14 +1,15 @@
 // Host screen while a quest is played.
 import type { QuestHostView } from '@app/shared';
 import { ScrollText, SkipForward } from 'lucide-react';
-import { useCountdown } from '../connection';
+import { useCountdown, useWaiting } from '../connection';
 import { t } from '../i18n';
 import { Card, Countdown, PlayerChip, RollCard, SceneCard, StoryLog, TideMeter } from '../ui';
 import { SpeakButton } from './SpeakButton';
 
 export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onSkip: () => void; onSpeak?: (text: string) => void }) {
   const { lang, turn } = view;
-  const seconds = useCountdown(turn?.msLeft);
+  const seconds = useCountdown(turn?.msLeft, turn?.msTotal);
+  const waiting = useWaiting(turn?.msToOpen);
   const turnPlayer = view.players.find((p) => p.id === turn?.playerId);
 
   return (
@@ -48,7 +49,7 @@ export function QuestTable({ view, onSkip, onSpeak }: { view: QuestHostView; onS
                     </button>
                   )}
                 </div>
-                {view.phase === 'acting' && <Countdown seconds={seconds} totalMs={turn.msTotal} />}
+                {view.phase === 'acting' && <Countdown seconds={seconds} totalMs={turn.msTotal} waiting={waiting} />}
               </div>
               {view.phase === 'acting' && onSpeak && <SpeakButton lang={lang} playerName={turnPlayer.name} onText={onSpeak} />}
             </div>

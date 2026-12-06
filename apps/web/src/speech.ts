@@ -26,6 +26,8 @@ const Ctor: RecognitionCtor | undefined =
 export function useSpeech(speechCode: string, onDone: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [text, setText] = useState('');
+  /** Why voice typing stopped: 'mic' (microphone blocked), 'network' or 'other'; null when fine. */
+  const [error, setError] = useState<'mic' | 'network' | 'other' | null>(null);
   const rec = useRef<Recognition | null>(null);
   const heard = useRef('');
   const done = useRef(onDone);
@@ -41,11 +43,16 @@ export function useSpeech(speechCode: string, onDone: (text: string) => void) {
     r.continuous = true;
     heard.current = '';
     setText('');
+    setError(null);
     r.onresult = (e) => {
       heard.current = Array.from(e.results, (res) => res[0].transcript).join(' ').trim();
       setText(heard.current);
     };
-    r.onerror = (e) => console.warn('[speech]', e.error);
+    r.onerror = (e) => {
+      console.warn('[speech]', e.error);
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      setError(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture' ? 'mic' : e.error === 'network' ? 'network' : 'other');
+    };
     r.onend = () => {
       rec.current = null;
       setListening(false);
@@ -58,5 +65,5 @@ export function useSpeech(speechCode: string, onDone: (text: string) => void) {
 
   const stop = useCallback(() => rec.current?.stop(), []);
 
-  return { supported: !!Ctor, listening, text, start, stop };
+  return { supported: !!Ctor, listening, text, error, start, stop };
 }

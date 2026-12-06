@@ -1,0 +1,37 @@
+# Default facts (the organiser can paste their own facts when creating a session).
+material: |
+  Karnataka quiz
+  1. The capital of Karnataka is Bengaluru.
+  2. Kannada is the official language of Karnataka.
+  3. Karnataka Rajyotsava, the state's formation day, is celebrated on 1 November.
+  4. Jog Falls is on the Sharavathi river.
+  5. Hampi, a UNESCO World Heritage Site, was the capital of the Vijayanagara Empire.
+  6. Yakshagana is a traditional dance-drama of coastal Karnataka.
+  7. Mysuru is famous for its Dasara festival.
+  8. Mangaluru is a port city on the Arabian Sea.
+
+# Used only if the AI is offline: a ready quiz built from the facts above.
+fallback:
+  title: Karnataka Quiz
+  briefing: >-
+    Welcome to the quiz round! I will ask each of you one question about Karnataka.
+    Answer in a few words.
+  prompts:
+    - text: Which city is the capital of Karnataka?
+      expected:
+        - Bengaluru
+    - text: On which date is Karnataka Rajyotsava celebrated?
+      expected:
+        - 1 November
+    - text: Jog Falls is on which river?
+      expected:
+        - The Sharavathi river
+    - text: Hampi was the capital of which empire?
+      expected:
+        - The Vijayanagara Empire
+    - text: Which traditional dance-drama comes from coastal Karnataka?
+      expected:
+        - Yakshagana
+    - text: Which city in Karnataka is famous for its Dasara festival?
+      expected:
+        - Mysuru

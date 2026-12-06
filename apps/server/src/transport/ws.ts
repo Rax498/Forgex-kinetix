@@ -1,7 +1,7 @@
 // WebSocket: browsers send intents, the server sends back views.
 import type { Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { IntentSchema, type Intent, type ServerMessage } from '@app/shared';
+import { IntentSchema, type Intent, type ServerMessage, type ShowSpec } from '@app/shared';
 import { GameError, type Session } from '../engine/session';
 import type { Sessions } from '../engine/sessions';
 
@@ -17,6 +17,8 @@ export function attachWs(opts: {
   sessions: Sessions;
   defaultGameId: string;
   joinUrl: (roomId: string) => string;
+  /** Creates a custom event (a show) from the builder. */
+  createShow: (spec: ShowSpec) => Session;
 }) {
   const { sessions, joinUrl } = opts;
   const wss = new WebSocketServer({ server: opts.server, path: '/ws' });
@@ -57,7 +59,7 @@ export function attachWs(opts: {
     // ---- joining (no session yet) ----
     switch (intent.type) {
       case 'createRoom': {
-        const s = sessions.create(intent.gameId || opts.defaultGameId);
+        const s = intent.show ? opts.createShow(intent.show) : sessions.create(intent.gameId || opts.defaultGameId);
         Object.assign(c, { roomId: s.id, role: 'host', playerId: undefined });
         send(c, { type: 'roomCreated', roomId: s.id, hostKey: s.hostKey });
         broadcast(s);
@@ -96,8 +98,11 @@ export function attachWs(opts: {
         case 'endGame':
           return s.stop();
         case 'actFor':
+          if (s.openFloor) return run(c, s.act('', 'open', intent.text, 'voice')); // Speak button on the open floor
           if (!s.turn) return;
           return run(c, s.act(s.turn.playerId, intent.turnId, intent.text, 'voice'));
+        default:
+          return s.handleHost(intent);
       }
     }
     if (c.role === 'player' && c.playerId) {

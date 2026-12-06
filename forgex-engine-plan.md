@@ -466,6 +466,11 @@ more than one stage.
 - **[test]** which Sarvam `bulbul:v3` speakers work for `en-IN` and `kn-IN` (only `aditya` is used today).
 
 ## 4.5 Order
+**Status 6 Dec:** 1-4 built and checked (34 tests; real-AI bot runs of `recipe:placement-day` and
+`recipe:college-fest`; templates unchanged). Voice per event is language only (speaker not chosen yet).
+The clock proposes changes when a block ends; when early it only shows "ahead" (no bonus round yet).
+Also taken from `master`: `PUBLIC_URL=auto` (ngrok address), voice opens with the current line, Create re-enables.
+
 | # | Task | Done when |
 |---|---|---|
 | 1 | Shared types: `ShowSpec` (persona, voice, blocks, minutes, optional, breakout), tools list | typecheck |
@@ -509,3 +514,39 @@ Tools are grouped by how the host manages the room. The library page shows these
 
 Build first after the Must list: **Buzzer quiz** (crowd energy, mostly reuse), **Audience Q&A** (the big-event
 painkiller), **Mock interview** (the placement buyer), **Lucky draw** (very small).
+
+## 4.8 Activities and host tools (6 Dec, approved)
+The word "tool" was used for whole activities, which confused everyone. From now on:
+| Word | Meaning | Examples |
+|---|---|---|
+| Activity | What the room does; a block of the running order | Quiz / spoken check, Group discussion, Auction, Story game |
+| Host tool | An ability the host uses inside activities | turns, timer, AI judge, scoreboard, buzzer, dice, bid clock, world builder, report, voice |
+
+Built in this step:
+1. **Rename** in code and on screen: tool -> activity (`ACTIVITY_IDS`, `block.activity`, `GET /api/library`,
+   page `#/library`). The library page has two parts: Activities (each shows the host tools it uses) and
+   Host tools (ready or planned).
+2. **Buzzer** (host tool, quiz/check activity): `mode: buzzer`. The question goes to everyone; the first to
+   buzz on their phone answers; the AI judges; a wrong answer re-opens the buzzers for the others; nobody
+   buzzes in time = the host reads the answer. Template `buzzer-quiz`.
+3. **World builder** (host tool, story activity): when the organiser gives a story prompt, the AI writes the
+   world (title, intro, hero names, items, characters, scenes with goals and ideas) and code checks it
+   with `WorldSchema`; hero powers stay the code's. Empty prompt = the village. Template renamed
+   **Dungeon Master**.
+4. **Describe your event**: the organiser writes one paragraph; the AI drafts the event (persona,
+   activities, prompts, minutes, buzzer on or off) into the builder; the organiser edits, then creates.
+   AI suggests, organiser decides. `POST /api/draft`.
+
+**Status 6 Dec evening:** 4.8 items 1-4 built and checked: 42 tests; real-AI runs of the buzzer quiz, Dungeon Master
+with a custom world, `recipe:college-fest` (buzzer quiz -> auction -> AI-built world) and an AI draft from one
+paragraph (~9 s). Template "The Angry Sea Spirit" is now **Dungeon Master**; the app name is **Kinetix**.
+
+## 4.9 No locked tools (6 Dec, asked by the team)
+- Every part of a custom event can use any host tools: turns, timer, buzzer, AI judge, scoreboard, coin toss, dice,
+  poll, world builder, report. Nothing is locked. Starting points (quiz, GD, story, auction, open) only pre-select tools.
+- The **flexible host** (`events/open/`) runs a part with exactly the chosen tools: the AI replies and asks for tool
+  actions (`turn`, `timer`, `buzzer`, `points`, `toss`, `dice`, `poll`, `end`); code checks each action against the
+  chosen tools and runs it; results (buzz, time up, toss, dice, poll) go back to the host.
+- If a part's tools match a starting point's built-in engine, that engine runs it (tested, predictable). The builder
+  shows "Built-in engine" or "Flexible host" on each part.
+- The bid clock exists only in the auction engine.

@@ -3,8 +3,11 @@
 //   e.g. npx tsx tools/bots/play.ts fire-safety 3
 //        npx tsx tools/bots/play.ts placement-gd 3
 //        npx tsx tools/bots/play.ts dm-quest 3 wss://abc.ngrok-free.dev/ws
+//        npx tsx tools/bots/play.ts recipe:placement-day 3     (a ready custom event from recipes/)
+//        npx tsx tools/bots/play.ts file:my-event.json 3       (a custom event from a JSON file)
+//        PROMPT="a space station" npx tsx tools/bots/play.ts dm-quest 3   (with the organiser's prompt)
 import WebSocket from 'ws';
-import type { HostView, Intent, PlayerView, ServerMessage } from '@app/shared';
+import type { HostView, Intent, PlayerView, ServerMessage, LibraryResponse } from '@app/shared';
 
 const GAME = process.argv[2] ?? 'dm-quest';
 const N = Number(process.argv[3] ?? 3);
@@ -68,12 +71,33 @@ async function until(cond: () => boolean, ms: number, what: string) {
 
 let roomId = '';
 let host: HostView | null = null;
-const sendHost = await connect((m) => {
+const startedBlocks = new Set<number>();
+const sendHost = await connect((m, send) => {
   if (m.type === 'roomCreated') roomId = m.roomId;
-  if (m.type === 'view') host = m.view as HostView;
+  if (m.type === 'view') {
+    host = m.view as HostView;
+    // A custom event: start the next block when one ends.
+    const show = host.show;
+    if (show?.between && !startedBlocks.has(show.index)) {
+      startedBlocks.add(show.index);
+      console.log('  -- block ' + (show.index + 1) + ' done; clock ' + JSON.stringify(show.clock) + '; changes ' + show.changes.length);
+      setTimeout(() => send({ type: 'start' }), 1000);
+    }
+  }
   if (m.type === 'error') console.log('[host] error', m.code);
 });
-sendHost({ type: 'createRoom', gameId: GAME });
+if (GAME.startsWith('file:')) {
+  // A custom event from a JSON file (the same shape as POST /api/v1/rooms {show}).
+  const { readFileSync } = await import('node:fs');
+  sendHost({ type: 'createRoom', show: JSON.parse(readFileSync(GAME.slice('file:'.length), 'utf8')) });
+} else if (GAME.startsWith('recipe:')) {
+  const api = URL.replace(/^ws/, 'http').replace(/[/]ws$/, '');
+  const lib = (await (await fetch(api + '/api/library')).json()) as LibraryResponse;
+  const recipe = lib.recipes.find((r) => r.id === GAME.slice('recipe:'.length));
+  if (!recipe) throw new Error('no recipe ' + GAME + '; have: ' + lib.recipes.map((r) => r.id).join(', '));
+  const { id: _, description: __, ...show } = recipe;
+  sendHost({ type: 'createRoom', show });
+} else sendHost({ type: 'createRoom', gameId: GAME, prompt: process.env.PROMPT || undefined }); // PROMPT=... : the organiser's material
 await until(() => !!roomId, 10_000, 'room');
 console.log(`room ${roomId} (${GAME})`);
 
@@ -92,6 +116,33 @@ for (let i = 0; i < N; i++) {
         if (Math.random() < 0.6) setTimeout(() => send({ type: 'bid', lotId: v.lot!.id }), 400 + Math.random() * 1500);
       }
     }
+    // Open floor: each bot says one thing to the host, a moment after the floor opens.
+    if (v.kind === 'open' && v.canSend && !answered.has('open')) {
+      answered.add('open');
+      const lines = ['Hi! What should we do first tonight?', 'Can you tell us a fun fact?', 'Who is winning so far?'];
+      setTimeout(() => send({ type: 'act', turnId: 'open', text: lines[i % lines.length], via: 'text' }), 500 + i * 1500);
+    }
+        // Flexible host: buzz when buzzers open, vote in polls, answer when it is your turn.
+    if (v.kind === 'open' && v.canBuzz && v.buzz && !answered.has(`obuzz:${v.buzz.id}`)) {
+      answered.add(`obuzz:${v.buzz.id}`);
+      const id = v.buzz.id;
+      setTimeout(() => send({ type: 'buzz', buzzId: id }), 300 + Math.random() * 1200);
+    }
+    if (v.kind === 'open' && v.poll && v.myVote === null && !answered.has(`vote:${v.poll.id}`)) {
+      answered.add(`vote:${v.poll.id}`);
+      const p = v.poll;
+      setTimeout(() => send({ type: 'vote', pollId: p.id, option: Math.floor(Math.random() * p.options.length) }), 500 + Math.random() * 1500);
+    }
+    if (v.kind === 'open' && v.yourTurn && v.turn && !answered.has(`oturn:${v.turn.turnId}`)) {
+      answered.add(`oturn:${v.turn.turnId}`);
+      setTimeout(() => send({ type: 'act', turnId: 'open', text: i === N - 1 ? 'No idea, sorry!' : 'I think it is James Cameron.', via: 'text' }), 800);
+    }
+    // Buzzer quiz: every bot races to buzz (the server takes the first).
+    if (v.kind === 'talk' && v.canBuzz && v.buzz && !answered.has(`buzz:${v.buzz.id}`)) {
+      answered.add(`buzz:${v.buzz.id}`);
+      const id = v.buzz.id;
+      setTimeout(() => send({ type: 'buzz', buzzId: id }), 300 + Math.random() * 1500);
+    }
     if (v.yourTurn && v.turn && !answered.has(v.turn.turnId)) {
       answered.add(v.turn.turnId);
       const text =
@@ -108,11 +159,11 @@ for (let i = 0; i < N; i++) {
 
 const ready = () => {
   const h = host as HostView | null;
-  return !!h && h.phase === 'lobby' && h.players.length === N && (h.kind !== 'quest' || h.players.every((p) => p.roleName));
+  return !!h && h.phase === 'lobby' && h.players.length === N && (!!h.show || h.kind !== 'quest' || h.players.every((p) => p.roleName));
 };
 await until(ready, 120_000, 'lobby with everyone ready (AI preparing?)');
 sendHost({ type: 'start' });
-await until(() => (host as HostView | null)?.phase === 'ended', 300_000, 'the end');
+await until(() => (host as HostView | null)?.phase === 'ended' && !(host as HostView).show?.between, 600_000, 'the end');
 
 const v = host as unknown as HostView;
 for (const l of v.log) console.log(`  [${l.kind}] ${l.text}`);
@@ -126,4 +177,9 @@ if (v.kind === 'talk' && v.report) {
   for (const r of v.report.rows) console.log(`  ${r.name}: ${r.score}/${r.max} (${r.percent}%) ${r.passed ? 'PASSED' : 'RE-TRAIN'}`);
 }
 console.log(`\nRESULT: ${v.result}  ai=${v.aiStatus}  scores ${v.players.map((p) => `${p.name}=${p.score}`).join(' ')}`);
+if (v.show) {
+  console.log('SHOW: ' + v.show.title + ', hosted by ' + v.show.host);
+  for (const b of v.show.blocks) console.log('  ' + b.title + ' (' + b.activity + (b.buzzer ? ', buzzer' : '') + '): ' + b.status + ', planned ' + b.minutes + ' min, took ' + (b.usedMinutes ?? '-') + ' min');
+  console.log('  leaderboard: ' + v.show.leaderboard.map((p) => p.name + '=' + p.score).join(' '));
+}
 process.exit(0);

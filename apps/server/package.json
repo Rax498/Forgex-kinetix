@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --include ../../languages --include ../../games --include ../../worlds src/main.ts",
+    "dev": "tsx watch --include ../../languages --include ../../games --include ../../worlds --include ../../recipes src/main.ts",
     "start": "tsx src/main.ts",
     "test": "tsx --test \"src/**/*.test.ts\""
   },

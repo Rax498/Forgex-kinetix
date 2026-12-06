@@ -169,13 +169,94 @@ test('discussion: the organiser\'s topic becomes the title; strong speakers pass
 });
 
 // ---------- Languages ----------
-test('language: Kannada has every spoken line English has, and its content loads', () => {
-  const kn = loadLanguage('kn');
-  assert.deepEqual(Object.keys(kn.lines).sort(), Object.keys(lang.lines).sort());
-  for (const [key, text] of Object.entries(lang.lines)) {
-    const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
-    assert.deepEqual(vars(kn.lines[key]), vars(text), `placeholders of "${key}"`);
+test('language: Kannada and Hindi have every spoken line English has, and Kannada content loads', () => {
+  for (const code of ['kn', 'hi']) {
+    const other = loadLanguage(code);
+    assert.deepEqual(Object.keys(other.lines).sort(), Object.keys(lang.lines).sort(), code);
+    for (const [key, text] of Object.entries(lang.lines)) {
+      const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+      assert.deepEqual(vars(other.lines[key]), vars(text), `${code}: placeholders of "${key}"`);
+    }
   }
   const content = loadFile(TalkContentSchema, 'games/placement-gd/kn.yaml');
   assert.equal(content.fallback.prompts.length, gdGame.prompts);
+});
+
+// ---------- buzzer mode ----------
+async function makeBuzzer() {
+  const s = new TalkSession('BUZZ', { ...game, mode: 'buzzer', prompts: 2 }, content, {
+    appName: 'Test',
+    lang,
+    llm: createMockLlm(0),
+    aiTimeoutMs: 1000,
+    onChange: () => {},
+    record: () => {},
+  });
+  made.push(s);
+  await s.prepare();
+  return s;
+}
+
+test('buzzer: the question goes to everyone; the first to buzz answers; late buzzes are ignored', async () => {
+  const s = await makeBuzzer();
+  const [a, b] = [s.join('Asha'), s.join('Ravi')];
+  s.start();
+  assert.equal(s.phase, 'buzzing');
+  assert.equal(s.turn, null);
+  const id = s.playerView(a.id).buzz!.id;
+  assert.equal(s.playerView(a.id).canBuzz, true);
+  s.handlePlayer(b.id, { type: 'buzz', buzzId: id });
+  s.handlePlayer(a.id, { type: 'buzz', buzzId: id }); // too late: ignored
+  assert.equal(s.phase, 'answering');
+  assert.equal(s.turn!.playerId, b.id);
+  const expected = s.pack!.prompts[0].expected.join(' and ');
+  await s.act(b.id, s.turn!.turnId, expected, 'text');
+  assert.equal(s.checks[0].verdict, 'correct');
+  assert.equal(s.phase, 'buzzing', 'next question opens the buzzers');
+  assert.equal(s.stepIndex, 1);
+  assert.ok(s.players.find((p) => p.id === b.id)!.score > 0);
+});
+
+test('buzzer: a wrong answer re-opens the buzzers for the others; one try per person', async () => {
+  const s = await makeBuzzer();
+  const [a, b] = [s.join('Asha'), s.join('Ravi')];
+  s.start();
+  s.handlePlayer(a.id, { type: 'buzz', buzzId: s.buzz!.id });
+  await s.act(a.id, s.turn!.turnId, 'I would wait and see', 'text');
+  assert.equal(s.phase, 'buzzing');
+  assert.equal(s.stepIndex, 0, 'same question');
+  assert.throws(() => s.handlePlayer(a.id, { type: 'buzz', buzzId: s.buzz!.id }), (e: GameError) => e.code === 'already_buzzed');
+  assert.equal(s.playerView(a.id).canBuzz, false);
+  s.handlePlayer(b.id, { type: 'buzz', buzzId: s.buzz!.id });
+  await s.act(b.id, s.turn!.turnId, 'no idea', 'text');
+  assert.equal(s.stepIndex, 1, 'everyone tried: next question');
+  // Skip while buzzers are open: the host reads the answer and moves on
+  s.skip();
+  for (let i = 0; i < 20 && (s.phase as string) !== 'ended'; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(s.phase, 'ended');
+});
+
+// ---------- clocks and late answers ----------
+test('clock: the answer clock starts only after the host has said the situation', async () => {
+  const s = await makeSession();
+  s.join('Asha');
+  s.start();
+  const turn = s.hostView('u').turn!;
+  assert.ok(turn.msToOpen > 1000, 'the host is still speaking: the clock waits');
+  assert.ok(turn.msLeft >= turn.msToOpen + turn.msTotal - 50, 'the full answer time comes after the speech');
+});
+
+test('late answer: words that arrive after the time ran out are kept on that person, not scored', async () => {
+  const s = await makeSession();
+  const [a] = [s.join('Asha'), s.join('Ravi')];
+  s.start();
+  const first = s.turn!.turnId;
+  s.skip(); // same as time running out: Asha's turn is recorded with no answer
+  assert.notEqual(s.turn!.turnId, first);
+  await s.act(a.id, first, 'I would press the fire alarm', 'voice');
+  const mine = s.checks.find((c) => c.playerId === a.id)!;
+  assert.equal(mine.answer, 'I would press the fire alarm');
+  assert.equal(mine.late, true);
+  assert.equal(mine.points, 0);
+  assert.equal(s.phase, 'answering', 'the next person is not interrupted');
 });

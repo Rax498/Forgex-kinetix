@@ -4,7 +4,8 @@ import { ClipboardList, Download } from 'lucide-react';
 import { t } from '../i18n';
 import { Card, Label, VerdictBadge, talkKey } from '../ui';
 
-export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; hostKey: string | null; onNewGame: () => void }) {
+/** onNewGame: hidden between the blocks of a custom event. */
+export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; hostKey: string | null; onNewGame?: () => void }) {
   const { lang, report } = view;
   const csvUrl = hostKey ? `/api/rooms/${view.roomId}/report.csv?key=${encodeURIComponent(hostKey)}` : null;
 
@@ -19,9 +20,11 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
             <Download className="size-4" aria-hidden /> {t(lang, 'download_csv')}
           </a>
         )}
-        <button className="btn btn-primary" onClick={onNewGame}>
-          {t(lang, 'new_game')}
-        </button>
+        {onNewGame && (
+          <button className="btn btn-primary" onClick={onNewGame}>
+            {t(lang, 'new_game')}
+          </button>
+        )}
       </div>
 
       {!report ? (
@@ -57,8 +60,8 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                 <thead>
                   <tr>
                     <th>{t(lang, 'report_name')}</th>
-                    <th>{t(lang, 'report_score')}</th>
-                    <th>{t(lang, 'report_result')}</th>
+                    {report.scored && <th>{t(lang, 'report_score')}</th>}
+                    {report.scored && <th>{t(lang, 'report_result')}</th>}
                     <th>{t(lang, 'report_answers')}</th>
                   </tr>
                 </thead>
@@ -68,24 +71,25 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                     .map((r) => (
                       <tr key={r.playerId}>
                         <td className="font-bold">{r.name}</td>
-                        <td>
+                        {report.scored && <td>
                           <div className="flex items-center gap-2">
                             <progress className={`progress w-24 ${r.passed ? 'progress-success' : 'progress-error'}`} value={r.percent} max={100} />
                             <span>
                               {r.score}/{r.max} ({r.percent}%)
                             </span>
                           </div>
-                        </td>
-                        <td>
+                        </td>}
+                        {report.scored && <td>
                           <span className={`badge whitespace-nowrap ${r.passed ? 'badge-success' : 'badge-error'}`}>
                             {t(lang, talkKey(view.style, r.passed ? 'passed' : 'retrain'))}
                           </span>
-                        </td>
+                        </td>}
                         <td className="space-y-1">
                           {r.answers.map((a, i) => (
                             <div key={i} className="flex items-start gap-2 text-sm">
-                              <VerdictBadge verdict={a.verdict} lang={lang} style={view.style} />
+                              {report.scored && <VerdictBadge verdict={a.verdict} lang={lang} style={view.style} />}
                               <span className="opacity-80">{a.answer || '—'}</span>
+                              {a.late && <span className="badge badge-ghost badge-xs whitespace-nowrap">{t(lang, 'talk_late')}</span>}
                             </div>
                           ))}
                         </td>
@@ -93,7 +97,7 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                     ))}
                 </tbody>
               </table>
-              <p className="text-xs opacity-60">{t(lang, 'report_pass_mark', { n: report.passPercent })}</p>
+              {report.scored && <p className="text-xs opacity-60">{t(lang, 'report_pass_mark', { n: report.passPercent })}</p>}
             </div>
           </Card>
         </>

@@ -1,14 +1,17 @@
 // Host screen while a talk session runs: the current situation, whose turn, the AI's feedback.
 import type { TalkHostView } from '@app/shared';
-import { Check, SkipForward, X } from 'lucide-react';
-import { useCountdown } from '../connection';
+import { Bell, Check, SkipForward, X } from 'lucide-react';
+import { useCountdown, useWaiting } from '../connection';
 import { t } from '../i18n';
 import { Card, Countdown, Label, PlayerChip, VerdictBadge, talkKey } from '../ui';
 import { SpeakButton } from './SpeakButton';
 
 export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSkip: () => void; onSpeak?: (text: string) => void }) {
   const { lang, turn, prompt, lastCheck } = view;
-  const seconds = useCountdown(turn?.msLeft);
+  const seconds = useCountdown(turn?.msLeft, turn?.msTotal);
+  const waiting = useWaiting(turn?.msToOpen);
+  const buzzSeconds = useCountdown(view.buzz?.msLeft, view.buzz?.msTotal);
+  const buzzWaiting = useWaiting(view.buzz?.msToOpen);
   const turnPlayer = view.players.find((p) => p.id === turn?.playerId);
 
   return (
@@ -19,7 +22,7 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
             <div className="card-body">
               <div className="flex items-center justify-between">
                 <span className="badge badge-primary">
-                  {t(lang, talkKey(view.style, 'talk_situation'), { index: prompt.index, total: prompt.total })}
+                  {t(lang, view.mode === 'buzzer' ? 'buzz_question_n' : talkKey(view.style, 'talk_situation'), { index: prompt.index, total: prompt.total })}
                 </span>
                 {turnPlayer && <span className="font-bold">{t(lang, 'talk_answering', { name: turnPlayer.name })}</span>}
               </div>
@@ -47,7 +50,7 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
           <Card key={`${lastCheck.playerName}-${lastCheck.prompt}`}>
             <div className="card-body gap-3 animate-rise">
               <div className="flex items-center gap-3">
-                <VerdictBadge verdict={lastCheck.verdict} lang={lang} style={view.style} big />
+                {view.judged && <VerdictBadge verdict={lastCheck.verdict} lang={lang} style={view.style} big />}
                 <span className="font-bold">{lastCheck.playerName}</span>
                 <span className="badge badge-outline ml-auto">+{lastCheck.points}</span>
               </div>
@@ -71,6 +74,25 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
       </div>
 
       <aside className="space-y-4">
+        {view.phase === 'buzzing' && view.buzz && (
+          <div className="card border-2 border-error bg-error/5 shadow-sm">
+            <div className="card-body gap-3 p-4">
+              <div className="flex items-center gap-4">
+                <span className="grid size-14 animate-pulse place-items-center rounded-full bg-error text-error-content">
+                  <Bell className="size-7" aria-hidden />
+                </span>
+                <div className="flex-1">
+                  <div className="font-display text-2xl font-bold">{t(lang, 'buzz_open')}</div>
+                  {view.buzz.tried.length > 0 && <div className="text-sm opacity-70">{t(lang, 'buzz_tried', { names: view.buzz.tried.join(', ') })}</div>}
+                </div>
+                <Countdown seconds={buzzSeconds} totalMs={view.buzz.msTotal} waiting={buzzWaiting} />
+              </div>
+              <button className="btn btn-ghost btn-xs self-start" onClick={onSkip}>
+                <SkipForward className="size-3.5" aria-hidden /> {t(lang, 'skip')}
+              </button>
+            </div>
+          </div>
+        )}
         {turn && turnPlayer && (
           <div className="card border-2 border-primary bg-base-100 shadow-sm">
             <div className="card-body p-4 gap-3">
@@ -88,7 +110,7 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
                     </button>
                   )}
                 </div>
-                {view.phase === 'answering' && <Countdown seconds={seconds} totalMs={turn.msTotal} />}
+                {view.phase === 'answering' && <Countdown seconds={seconds} totalMs={turn.msTotal} waiting={waiting} />}
               </div>
               {view.phase === 'answering' && onSpeak && <SpeakButton lang={lang} playerName={turnPlayer.name} onText={onSpeak} />}
             </div>

@@ -1,0 +1,11 @@
+# Open floor: just the host. People talk to the host from their phones at any time; the host replies in
+# its persona, using the event details. No theme unless the organiser writes one.
+id: open-floor
+module: event
+type: open
+title: Open Floor
+description: Just the AI host. Anyone in the room talks to it from their phone; it replies, keeps the room lively and brings people in.
+icon: mic
+theme: kinetix
+maxPlayers: 50
+replies: 10

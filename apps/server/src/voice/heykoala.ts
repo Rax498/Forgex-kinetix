@@ -28,8 +28,9 @@ const VAD = {
   false_interruption_timeout: 0.9,
 };
 
-function agentPrompt(languageName: string): string {
-  return `You are the voice of a live group session's host. A server runs the session; you only listen and speak.
+function agentPrompt(languageName: string, hostName?: string): string {
+  const name = hostName ? ` Your name is ${hostName.replace(/[<>]/g, '')}.` : '';
+  return `You are the voice of a live group session's host.${name} A server runs the session; you only listen and speak.
 Rules:
 1. When anyone in the room gives an answer or an action, call submit_answer with their exact words. Do not judge,
    answer or add anything yourself.
@@ -49,9 +50,9 @@ const urls = (base: string, s: Session) => {
 /** The agent config our webhook returns (guide section 2). */
 function agentConfig(s: Session, lang: Language) {
   const u = urls(config.publicUrl, s);
-  const first = s.takeVoiceText() || lang.lines.voice_hello;
+  const first = s.takeVoiceText({ latestOnly: true }) || lang.lines.voice_hello;
   return {
-    system_prompt: agentPrompt(lang.voice.name),
+    system_prompt: agentPrompt(lang.voice.name, s.persona?.name),
     model_type: 'standard',
     first_message: first,
     uninterruptible_greeting: false,
@@ -103,6 +104,11 @@ async function startCall(s: Session): Promise<{ token: string; room: string }> {
 async function answer(s: Session, text: string, lang: Language): Promise<string> {
   const turn = s.turn;
   if (turn && /^please repeat$/i.test(text.trim())) return s.takeVoiceText() || lang.lines.voice_wait;
+  if (!turn && s.openFloor) {
+    // Open floor: anyone may talk to the host; the reply comes back as the next host line.
+    await s.act('', 'open', text, 'voice');
+    return s.takeVoiceText() || lang.lines.voice_wait;
+  }
   if (!turn) return s.takeVoiceText() || lang.lines.voice_wait;
   await s.act(turn.playerId, turn.turnId, text, 'voice');
   return s.takeVoiceText() || lang.lines.voice_wait;
@@ -134,7 +140,7 @@ export async function handleVoice(
   url: URL,
   deps: { sessions: Sessions; lang: Language },
 ): Promise<boolean> {
-  const { sessions, lang } = deps;
+  const { sessions } = deps;
 
   // Laptop: start a voice call. Body: { roomId, hostKey }
   if (url.pathname === '/api/voice/start' && req.method === 'POST') {
@@ -162,7 +168,8 @@ export async function handleVoice(
 
   if (m[3] === 'config') {
     console.log(`[voice] ${s.id}: agent fetched config (${req.method})`);
-    return json(res, 200, agentConfig(s, lang)), true;
+    // The room's own language (a custom event may use another language than the server default).
+    return json(res, 200, agentConfig(s, s.deps.lang)), true;
   }
   if (m[3] === 'events') {
     console.log(`[voice] ${s.id}: event ${JSON.stringify(body).slice(0, 200)}`);
@@ -173,11 +180,11 @@ export async function handleVoice(
   const text = String(body.answer ?? '').trim();
   const t0 = Date.now();
   try {
-    const say = text ? await answer(s, text, lang) : lang.lines.voice_wait;
+    const say = text ? await answer(s, text, s.deps.lang) : s.deps.lang.lines.voice_wait;
     console.log(`[voice] ${s.id}: answer "${text.slice(0, 80)}" -> reply in ${Date.now() - t0} ms`);
     return json(res, 200, { say }), true;
   } catch (err) {
     console.error('[voice] answer failed:', (err as Error).message);
-    return json(res, 200, { say: lang.lines.voice_wait }), true;
+    return json(res, 200, { say: s.deps.lang.lines.voice_wait }), true;
   }
 }

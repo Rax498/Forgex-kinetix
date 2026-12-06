@@ -13,6 +13,13 @@ export const TalkGameSchema = GameMetaSchema.extend({
    * discussion: one topic, everyone speaks in every round, scored against the round's criteria (group discussion).
    */
   style: z.enum(['check', 'discussion']).default('check'),
+  /**
+   * check style only. turns: each person in turn. buzzer: the question goes to everyone, the first to buzz
+   * answers; a wrong answer re-opens the buzzers for the others.
+   */
+  mode: z.enum(['turns', 'buzzer']).default('turns'),
+  /** false: no AI judge. The host thanks each person and moves on; nothing is scored. */
+  judge: z.boolean().default(true),
   /** How many prompts the AI writes for a session. In a discussion: how many rounds. */
   prompts: z.number().int().min(1).max(12),
   turnSeconds: z.number().int().min(10),
@@ -48,6 +55,8 @@ export type TalkContent = z.infer<typeof TalkContentSchema>;
 export type Verdict = 'correct' | 'partly' | 'wrong' | 'skipped' | 'unchecked';
 
 export interface TalkCheck {
+  /** The answer came after the time ran out: kept (and shown), not scored. */
+  late?: boolean;
   playerName: string;
   prompt: string;
   answer: string;
@@ -68,6 +77,8 @@ export interface TalkReportRow {
   answers: TalkCheck[];
 }
 export interface TalkReport {
+  /** false when the AI judge was off: the report lists answers only, no scores or pass marks. */
+  scored: boolean;
   summary: string;
   weakPoints: string[];
   passPercent: number;
@@ -78,6 +89,11 @@ export interface TalkReport {
 export interface TalkView extends BaseView {
   kind: 'talk';
   style: TalkGame['style'];
+  mode: TalkGame['mode'];
+  /** The AI judge scores answers (false: moderated only, nothing scored). */
+  judged: boolean;
+  /** Buzzer mode while the buzzers are open: the id goes back with a buzz; who has tried this question. */
+  buzz: { id: string; msLeft: number; msTotal: number; msToOpen: number; tried: string[] } | null;
   briefing: string | null;
   /** The prompt being answered now. In a discussion, index and total count rounds. */
   prompt: { index: number; total: number; text: string } | null;
@@ -87,6 +103,8 @@ export interface TalkHostView extends TalkView, HostFields {
   report: TalkReport | null;
 }
 export interface TalkPlayerView extends TalkView, PlayerFields {
+  /** Buzzers are open and this person has not tried this question yet. */
+  canBuzz: boolean;
   /** Only this player's own row of the report. */
   myResult: TalkReportRow | null;
 }

@@ -1,0 +1,42 @@
+# A ready custom event: opens in the event builder, where the organiser can change everything.
+id: placement-day
+title: Placement Day
+description: A moderator checks the rules of the day, runs a group discussion, then a quick aptitude round.
+persona:
+  name: Meera
+  style: Strict but kind placement moderator. Clear and calm; gives one specific tip at a time.
+lang: en
+# Event details: the host uses these in every activity; "Rules of the day" has no prompt, so it is written from them.
+reference: |
+  Placement Day rules and schedule
+  1. Report to the seminar hall 15 minutes before your slot with two printed copies of your resume.
+  2. Phones stay on silent; no phone use during the discussion or the interview.
+  3. In the group discussion, speak in turn, do not interrupt, and keep each turn under one minute.
+  4. If you miss your slot, tell the placement coordinator at once; slots are not swapped between students.
+  5. Group discussions run from 10 am to 12 noon; interviews start at 2 pm in rooms 101 to 104.
+  6. The placement coordinator is Ms. Kavitha, in the placement office next to the library.
+blocks:
+  - activity: check
+    title: Rules of the day
+    count: 2
+    seconds: 45
+    minutes: 3
+  - activity: discussion
+    template: placement-gd
+    title: Group discussion
+    count: 2
+    seconds: 45
+    minutes: 8
+  - activity: check
+    template: event-quiz
+    title: Quick aptitude round
+    material: |
+      Quick aptitude round
+      1. If a train travels 60 km in 1 hour, it travels 15 km in 15 minutes.
+      2. 25% of 80 is 20.
+      3. The next number in the series 2, 4, 8, 16 is 32.
+      4. If all roses are flowers and some flowers fade quickly, it does not follow that some roses fade quickly.
+    count: 3
+    seconds: 30
+    minutes: 3
+    optional: true

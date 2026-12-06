@@ -88,6 +88,17 @@ export class AuctionSession extends Session<Team> {
     this.changed();
   }
 
+  /** Custom events: fewer lots, or a shorter bid clock (before the start only). */
+  adjust(change: { count?: number; seconds?: number }): void {
+    if (this.phase !== 'lobby') return;
+    if (change.count) {
+      const n = Math.max(1, change.count);
+      this.lots = this.lots.slice(0, n);
+      this.calls = this.calls.slice(0, n);
+    }
+    if (change.seconds) this.game.bidSeconds = change.seconds;
+  }
+
   start(): void {
     if (this.phase !== 'lobby') throw new GameError('game_started');
     if (this.players.length < 2) throw new GameError('need_two_teams');

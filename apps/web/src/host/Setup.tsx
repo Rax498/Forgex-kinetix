@@ -1,17 +1,31 @@
-// Host's first screen: pick an event, optionally paste material, create the session with AI.
+// Host's first screen: run a template (pick, optionally paste material, create), or build your own
+// event from the activity library (Builder). Any template can be opened in the builder ("Customise").
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Users } from 'lucide-react';
-import { MODULES, type GameSummary, type Module } from '@app/shared';
+import { ArrowRight, Blocks, Check, LayoutGrid, Library, SlidersHorizontal, Users } from 'lucide-react';
+import { MODULES, type GameSummary, type Module, type ShowSpecInput, type LibraryResponse } from '@app/shared';
 import { IconTile } from '../icons';
 import { t } from '../i18n';
 import { AppBar, Card, Label, PageHeader, useTheme } from '../ui';
+import { Builder, blankDraft, draftFromTemplate, newBlock, type Draft } from './Builder';
 import { MODULE_ICONS } from './modules';
+import { ADD_ACTIVITY_KEY } from './libraryData';
 
 /** The module shown first. The other modules run on the same engine and follow under "More". */
 const FOCUS: Module = 'gaming';
 
-export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: string, prompt: string) => void }) {
+export function Setup({
+  lang,
+  onCreate,
+  onCreateShow,
+}: {
+  lang: string;
+  onCreate: (gameId: string, prompt: string) => void;
+  onCreateShow: (spec: ShowSpecInput) => void;
+}) {
   const [games, setGames] = useState<GameSummary[]>([]);
+  const [lib, setLib] = useState<LibraryResponse>({ activities: [], recipes: [], languages: ['en'] });
+  const [tab, setTab] = useState<'templates' | 'build'>('build');
+  const [draft, setDraft] = useState<Draft>(() => blankDraft(lang));
   const [app, setApp] = useState('Kinetix');
   const [picked, setPicked] = useState<string | null>(null);
   const [material, setMaterial] = useState('');
@@ -23,6 +37,16 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
       .then((list: GameSummary[]) => {
         setGames(list);
         setPicked((p) => p ?? list.find((g) => g.module === FOCUS)?.id ?? list[0]?.id ?? null);
+      })
+      .catch(() => {});
+    fetch('/api/library')
+      .then((r) => r.json())
+      .then((res: LibraryResponse) => {
+        setLib(res);
+        // "Use in a new event" on the activity library page: open the builder with that activity added.
+        const add = res.activities.find((x) => x.id === sessionStorage.getItem(ADD_ACTIVITY_KEY));
+        sessionStorage.removeItem(ADD_ACTIVITY_KEY);
+        if (add) setDraft((d) => ({ ...d, blocks: [...d.blocks, newBlock(add)] }));
       })
       .catch(() => {});
     fetch('/api/health')
@@ -38,8 +62,40 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
     <main className="min-h-screen">
       <AppBar name={app} />
       <div className="mx-auto max-w-7xl space-y-8 px-4 py-8">
-        <PageHeader title={t(lang, 'setup_title')} subtitle={t(lang, 'setup_subtitle')} />
+        <PageHeader
+          title={t(lang, tab === 'build' ? 'builder_title' : 'setup_title')}
+          subtitle={t(lang, tab === 'build' ? 'builder_subtitle' : 'setup_subtitle')}
+        >
+          <a className="btn btn-ghost" href="#/library">
+            <Library className="size-4" aria-hidden /> {t(lang, 'setup_tools_link')}
+          </a>
+        </PageHeader>
 
+        <div role="tablist" className="tabs tabs-box w-fit">
+          <button role="tab" className={`tab gap-2 ${tab === 'build' ? 'tab-active' : ''}`} onClick={() => setTab('build')}>
+            <Blocks className="size-4" aria-hidden /> {t(lang, 'setup_tab_build')}
+          </button>
+          <button role="tab" className={`tab gap-2 ${tab === 'templates' ? 'tab-active' : ''}`} onClick={() => setTab('templates')}>
+            <LayoutGrid className="size-4" aria-hidden /> {t(lang, 'setup_tab_templates')}
+          </button>
+        </div>
+
+        {tab === 'build' ? (
+          <Builder
+            lang={lang}
+            activities={lib.activities}
+            recipes={lib.recipes}
+            languages={lib.languages}
+            draft={draft}
+            setDraft={setDraft}
+            busy={busy}
+            onCreate={(spec) => {
+              setBusy(true);
+              setTimeout(() => setBusy(false), 8000); // re-enable if creating fails
+              onCreateShow(spec);
+            }}
+          />
+        ) : (
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
           <div className="space-y-8">
             {[true, false].map((main) => {
@@ -108,33 +164,55 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
                     <div className="truncate font-bold">{game.title}</div>
                   </div>
                 </div>
-                {game.type !== 'quest' && (
+                {(() => {
+                  const kind = game.type === 'auction' ? 'lots' : game.type === 'quest' ? 'world' : 'material';
+                  return (
                   <label className="space-y-1">
-                    <Label>{t(lang, game.type === 'auction' ? 'setup_lots' : 'setup_material')}</Label>
+                    <Label>{t(lang, `setup_${kind}`)}</Label>
                     <textarea
                       className="textarea min-h-44 w-full text-base"
                       value={material}
                       onChange={(e) => setMaterial(e.target.value)}
-                      placeholder={t(lang, game.type === 'auction' ? 'setup_lots_hint' : 'setup_material_hint')}
+                      placeholder={t(lang, `setup_${kind}_hint`)}
                       maxLength={4000}
                     />
                   </label>
-                )}
+                  );
+                })()}
                 <button
                   className="btn btn-primary btn-lg"
                   disabled={busy}
                   onClick={() => {
                     setBusy(true);
+                    setTimeout(() => setBusy(false), 8000); // re-enable if creating fails
                     onCreate(game.id, material);
                   }}
                 >
                   {busy ? <span className="loading loading-spinner loading-sm" /> : null}
                   {t(lang, 'setup_create')} <ArrowRight className="size-5" aria-hidden />
                 </button>
+                {game.activity && lib.activities.some((x) => x.id === game.activity) && (
+                  <div className="space-y-1 border-t border-base-300 pt-3">
+                    <button
+                      className="btn btn-outline btn-block"
+                      onClick={() => {
+                        const d = draftFromTemplate(game, lib.activities, lang);
+                        if (!d) return;
+                        if (material.trim()) d.blocks[0].material = material;
+                        setDraft(d);
+                        setTab('build');
+                      }}
+                    >
+                      <SlidersHorizontal className="size-4" aria-hidden /> {t(lang, 'setup_customise')}
+                    </button>
+                    <p className="text-xs text-base-content/60">{t(lang, 'setup_customise_hint')}</p>
+                  </div>
+                )}
               </div>
             </Card>
           )}
         </div>
+        )}
       </div>
     </main>
   );

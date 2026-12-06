@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import type { HostView } from '@app/shared';
 import { t } from '../i18n';
 import { Card, ErrorAlert, Label, PlayerChip } from '../ui';
+import { ShowPlan } from './ShowBar';
 
 export function Lobby({ view, error, onStart }: { view: HostView; error: string | null; onStart: () => void }) {
   const [qr, setQr] = useState('');
@@ -13,11 +14,13 @@ export function Lobby({ view, error, onStart }: { view: HostView; error: string 
   }, [view.joinUrl]);
   const { lang } = view;
   const preparing = view.phase === 'preparing';
-  const ready =
-    !preparing &&
-    view.players.length >= (view.kind === 'auction' ? 2 : 1) &&
-    (view.kind !== 'quest' || view.players.every((p) => p.roleName));
-  const about = view.kind === 'quest' ? view.intro : view.briefing;
+  // A custom event checks its first block's needs on Start (heroes are given automatically there).
+  const ready = view.show
+    ? !preparing && view.players.length >= 1
+    : !preparing &&
+      view.players.length >= (view.kind === 'auction' ? 2 : 1) &&
+      (view.kind !== 'quest' || view.players.every((p) => p.roleName));
+  const about = view.show || view.kind === 'open' ? null : view.kind === 'quest' ? view.intro : view.briefing;
 
   return (
     <section className="grid lg:grid-cols-[auto_1fr] gap-8 p-6 md:p-10 max-w-6xl mx-auto">
@@ -49,6 +52,7 @@ export function Lobby({ view, error, onStart }: { view: HostView; error: string 
           ) : (
             about && <p className="text-lg text-base-content/80">{about}</p>
           )}
+          {view.show && <ShowPlan lang={lang} show={view.show} />}
 
           <div className="mt-4 flex items-center gap-2 border-t border-base-300 pt-4">
             <Users className="size-5 text-primary" aria-hidden />
@@ -70,7 +74,7 @@ export function Lobby({ view, error, onStart }: { view: HostView; error: string 
           </div>
           <ErrorAlert lang={lang} code={error} />
           <div className="card-actions justify-end items-center mt-4">
-            {view.kind === 'quest' && !ready && view.players.length > 0 && (
+            {view.kind === 'quest' && !view.show && !ready && view.players.length > 0 && (
               <span className="text-sm opacity-60">{t(lang, 'lobby_need_heroes')}</span>
             )}
             <button className="btn btn-primary btn-lg" disabled={!ready} onClick={onStart}>

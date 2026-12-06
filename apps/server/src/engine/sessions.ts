@@ -10,9 +10,14 @@ export class Sessions {
   constructor(private readonly make: (id: string, gameId: string) => Session) {}
 
   create(gameId: string): Session {
+    return this.add((id) => this.make(id, gameId));
+  }
+
+  /** Adds a session built by the caller (a custom event) under a new room code. */
+  add(make: (id: string) => Session): Session {
     let id = code();
     while (this.sessions.has(id)) id = code();
-    const session = this.make(id, gameId);
+    const session = make(id);
     this.sessions.set(id, session);
     return session;
   }

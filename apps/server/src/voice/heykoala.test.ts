@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, test } from 'node:test';
-import { TalkContentSchema, TalkGameSchema } from '@app/shared';
+import { ShowSpecSchema, TalkContentSchema, TalkGameSchema } from '@app/shared';
 import { createMockLlm } from '../ai/mock';
 import { config } from '../config';
 import { loadFile, loadLanguage } from '../content/load';
 import { Sessions } from '../engine/sessions';
+import { loadCatalog } from '../events';
+import { ShowSession } from '../events/show/session';
 import { TalkSession } from '../events/talk/session';
 import { handleVoice } from './heykoala';
 
@@ -75,5 +77,20 @@ test('voice: wrong secret or missing header is refused', async () => {
   assert.equal(wrong.status, 404);
   const noHeader = await fetch(`${base}/api/voice/${s.id}/${s.voiceSecret}/answer`, { method: 'POST', body: '{"answer":"x"}' });
   assert.equal(noHeader.status, 403);
+  s.stop();
+});
+
+test('voice: a custom event in Kannada gives Kannada speech and the persona name to the agent', async () => {
+  const kn = loadLanguage('kn');
+  const spec = ShowSpecSchema.parse({ title: 'T', persona: { name: 'Meera', style: '' }, lang: 'kn', blocks: [{ activity: 'check', count: 1 }] });
+  const s = sessions.add(
+    (id) => new ShowSession(id, spec, loadCatalog('kn'), { appName: 'T', lang: kn, llm: createMockLlm(0), aiTimeoutMs: 1000, onChange: () => {}, record: () => {} }),
+  );
+  await s.prepare();
+  s.voiceSecret = 'e'.repeat(32);
+  const cfg = await (await fetch(`${base}/api/voice/${s.id}/${s.voiceSecret}/config`, { method: 'POST', body: '{}' })).json();
+  assert.equal((cfg.stt_config as { config: { language: string } }).config.language, 'kn-IN');
+  assert.equal((cfg.tts_config as { config: { target_language_code: string } }).config.target_language_code, 'kn-IN');
+  assert.match(cfg.system_prompt, /Your name is Meera/);
   s.stop();
 });

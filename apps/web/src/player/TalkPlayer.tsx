@@ -1,14 +1,25 @@
 // Phone screen for a talk session: wait, answer your situation, see feedback, see your result.
 import type { TalkPlayerView } from '@app/shared';
-import { Hand } from 'lucide-react';
-import { useCountdown } from '../connection';
+import { Bell, Hand } from 'lucide-react';
+import { useCountdown, useWaiting } from '../connection';
 import { t } from '../i18n';
 import { Card, Countdown, VerdictBadge, talkKey } from '../ui';
 import { AnswerBox } from './AnswerBox';
 
-export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text: string, via: 'voice' | 'text') => void }) {
+export function TalkPlayer({
+  view,
+  onAct,
+  onBuzz,
+}: {
+  view: TalkPlayerView;
+  onAct: (text: string, via: 'voice' | 'text') => void;
+  onBuzz: (buzzId: string) => void;
+}) {
   const { lang, prompt, lastCheck, myResult } = view;
-  const seconds = useCountdown(view.yourTurn ? view.turn?.msLeft : undefined);
+  const seconds = useCountdown(view.yourTurn ? view.turn?.msLeft : undefined, view.turn?.msTotal);
+  const waiting = useWaiting(view.yourTurn ? view.turn?.msToOpen : undefined);
+  const buzzSeconds = useCountdown(view.buzz?.msLeft, view.buzz?.msTotal);
+  const buzzing = view.phase === 'buzzing' && view.buzz;
 
   if (view.phase === 'preparing' || view.phase === 'lobby') {
     return (
@@ -33,7 +44,7 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
       <Card>
         <div className="card-body gap-3">
           <h2 className="font-display text-2xl font-bold text-primary text-center">{t(lang, 'my_result')}</h2>
-          {myResult ? (
+          {myResult && view.judged ? (
             <>
               <div className="text-center">
                 <div className="text-5xl font-bold">{myResult.percent}%</div>
@@ -64,20 +75,45 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
           <div className="card-body p-4 gap-3">
             <div className="flex items-center justify-between">
               <span className="badge badge-primary">
-                {t(lang, talkKey(view.style, 'talk_situation'), { index: prompt.index, total: prompt.total })}
+                {t(lang, view.mode === 'buzzer' ? 'buzz_question_n' : talkKey(view.style, 'talk_situation'), { index: prompt.index, total: prompt.total })}
               </span>
-              {view.yourTurn && <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />}
+              {view.yourTurn && <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 0} waiting={waiting} />}
             </div>
             {view.yourTurn && <h2 className="font-display text-2xl font-bold text-primary">{t(lang, 'your_turn')}</h2>}
             {view.style === 'discussion' && <div className="font-bold text-primary">{view.title}</div>}
             <p className="text-lg leading-snug">{prompt.text}</p>
             {view.yourTurn && (
-              <AnswerBox lang={lang} placeholder={t(lang, 'answer_placeholder')} sendLabel={t(lang, 'send')} onSend={onAct} />
+              <AnswerBox
+                lang={lang}
+                placeholder={t(lang, 'answer_placeholder')}
+                sendLabel={t(lang, 'send')}
+                onSend={onAct}
+                deadlineMs={view.turn?.msTotal ? view.turn.msLeft : undefined}
+                deadlineKey={view.turn?.turnId}
+              />
             )}
           </div>
         </Card>
       )}
-      {!view.yourTurn && (
+      {buzzing && (
+        <div className="flex flex-col items-center gap-3 py-2">
+          {view.canBuzz ? (
+            <button
+              className="grid size-56 place-items-center rounded-full bg-error text-error-content shadow-xl ring-8 ring-error/20 transition active:scale-95"
+              onClick={() => onBuzz(view.buzz!.id)}
+            >
+              <span className="flex flex-col items-center gap-1">
+                <Bell className="size-14" aria-hidden />
+                <span className="font-display text-4xl font-black tracking-widest">{t(lang, 'buzz_button')}</span>
+              </span>
+            </button>
+          ) : (
+            <div className="alert alert-soft">{t(lang, 'buzz_you_tried')}</div>
+          )}
+          {view.buzz!.msTotal > 0 && <span className="badge badge-lg badge-ghost">{buzzSeconds}s</span>}
+        </div>
+      )}
+      {!view.yourTurn && !buzzing && (
         <div className="alert alert-soft">
           <span className="loading loading-dots loading-sm" />
           <span className="font-bold">

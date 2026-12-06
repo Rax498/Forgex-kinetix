@@ -1,7 +1,7 @@
 // Small UI pieces shared by screens. Only theme colours are used.
 import { useEffect, type CSSProperties } from 'react';
 import type { BaseView, LogLine, PlayerPublic, QuestView, Verdict } from '@app/shared';
-import { Backpack, Check, CircleCheck, PartyPopper, Radio, Square, Star, Target, TriangleAlert, Trophy, Waves } from 'lucide-react';
+import { Backpack, Check, CircleCheck, PartyPopper, Radio, Square, Star, Target, TriangleAlert, Trophy, Volume2, Waves } from 'lucide-react';
 import { t } from './i18n';
 
 /** Applies the event's theme (from the server) to the whole page. */
@@ -172,7 +172,18 @@ export function StoryLog({ lines, max = 8 }: { lines: LogLine[]; max?: number })
   );
 }
 
-export function Countdown({ seconds, totalMs }: { seconds: number; totalMs: number }) {
+/**
+ * A round clock. totalMs 0 = no time limit (turn timer switched off): nothing is shown.
+ * waiting: the host is still speaking; the clock starts when it stops (a full ring with a speaker).
+ */
+export function Countdown({ seconds, totalMs, waiting = false }: { seconds: number; totalMs: number; waiting?: boolean }) {
+  if (totalMs <= 0) return null;
+  if (waiting)
+    return (
+      <div className="radial-progress text-base-content/40" style={{ '--value': 100, '--size': '3.5rem' } as CSSProperties} role="progressbar" aria-label="waiting">
+        <Volume2 className="size-5 animate-pulse" aria-hidden />
+      </div>
+    );
   const pct = Math.round((100 * seconds * 1000) / Math.max(totalMs, 1));
   const tone = seconds <= 5 ? 'text-error' : 'text-primary';
   return (

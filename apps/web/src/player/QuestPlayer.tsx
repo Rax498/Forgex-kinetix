@@ -1,6 +1,6 @@
 // Phone screen for the quest: pick a hero, then act on your turn.
 import type { HeroId, QuestPlayerView } from '@app/shared';
-import { useCountdown } from '../connection';
+import { useCountdown, useWaiting } from '../connection';
 import { t } from '../i18n';
 import { Card, Countdown, ResultBanner, RollCard, SceneCard, TideMeter } from '../ui';
 import { AnswerBox } from './AnswerBox';
@@ -52,7 +52,8 @@ export function QuestPlayer({
   onAct: (text: string, via: 'voice' | 'text') => void;
 }) {
   const { lang } = view;
-  const seconds = useCountdown(view.yourTurn ? view.turn?.msLeft : undefined);
+  const seconds = useCountdown(view.yourTurn ? view.turn?.msLeft : undefined, view.turn?.msTotal);
+  const waiting = useWaiting(view.yourTurn ? view.turn?.msToOpen : undefined);
   if (view.phase === 'preparing' || view.phase === 'lobby') return <HeroPicker view={view} onPick={onPick} />;
 
   const lastNarration = view.log.filter((l) => l.kind === 'narration').at(-1)?.text;
@@ -65,9 +66,9 @@ export function QuestPlayer({
           <div className="card-body p-4 gap-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl font-bold text-primary">{t(lang, 'your_turn')}</h2>
-              <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />
+              <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 0} waiting={waiting} />
             </div>
-            <AnswerBox lang={lang} placeholder={t(lang, 'action_placeholder')} sendLabel={t(lang, 'send')} ideas={view.ideas} onSend={onAct} />
+            <AnswerBox lang={lang} placeholder={t(lang, 'action_placeholder')} sendLabel={t(lang, 'send')} ideas={view.ideas} deadlineMs={view.turn?.msTotal ? view.turn.msLeft : undefined} deadlineKey={view.turn?.turnId} onSend={onAct} />
           </div>
         </div>
       ) : (
