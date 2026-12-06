@@ -27,17 +27,17 @@ function Home() {
 
   return (
     <main className="min-h-screen grid place-items-center p-6">
-      <div className="w-full max-w-md text-center space-y-8">
-        <div>
-          <h1 className="font-display text-5xl md:text-6xl font-bold text-primary drop-shadow">{info?.app ?? '…'}</h1>
-          <p className="mt-3 opacity-70">{t('en', 'home_tagline')}</p>
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-center space-y-2">
+          <h1 className="text-3xl font-semibold">{info?.app ?? ''}</h1>
+          <p className="text-base-content/70">{t('en', 'home_tagline')}</p>
         </div>
-        <div className="card bg-base-200/80 shadow-2xl border border-base-300">
+        <div className="card bg-base-100 border border-base-300 shadow-sm">
           <div className="card-body gap-4">
-            <button className="btn btn-primary btn-lg" onClick={() => (location.hash = '#/host')}>
-              🎲 {t('en', 'home_host')}
+            <button className="btn btn-primary" onClick={() => (location.hash = '#/host')}>
+              {t('en', 'home_host')}
             </button>
-            <div className="divider my-0">{t('en', 'home_or')}</div>
+            <div className="divider my-0 text-sm text-base-content/60">{t('en', 'home_or')}</div>
             <form
               className="join w-full"
               onSubmit={(e) => {
@@ -46,13 +46,13 @@ function Home() {
               }}
             >
               <input
-                className="input join-item flex-1 uppercase tracking-[0.3em] text-center font-display"
+                className="input join-item flex-1 uppercase tracking-widest text-center"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder={t('en', 'home_code')}
                 maxLength={4}
               />
-              <button className="btn btn-secondary join-item">{t('en', 'home_join')}</button>
+              <button className="btn join-item">{t('en', 'home_join')}</button>
             </form>
           </div>
         </div>

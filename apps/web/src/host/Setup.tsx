@@ -24,26 +24,28 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
   useTheme(game?.theme);
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-5xl mx-auto space-y-6">
-      <h1 className="font-display text-4xl font-bold text-primary text-center">{t(lang, 'setup_title')}</h1>
+    <main className="min-h-screen p-6 md:p-10 max-w-4xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">{t(lang, 'setup_title')}</h1>
+        <p className="text-base-content/70">{t(lang, 'setup_subtitle')}</p>
+      </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
         {games.map((g) => (
           <button
             key={g.id}
             onClick={() => setPicked(g.id)}
-            className={`card text-left border-2 transition ${
-              g.id === picked ? 'border-primary bg-primary/15 shadow-xl' : 'border-base-300 bg-base-200/80'
+            className={`card text-left border transition-colors ${
+              g.id === picked ? 'border-primary ring-1 ring-primary bg-base-100' : 'border-base-300 bg-base-100 hover:border-base-content/30'
             }`}
           >
             <div className="card-body p-5 gap-2">
-              <div className="text-4xl">{g.icon}</div>
-              <div className="font-display text-xl font-bold">{g.title}</div>
-              <div className="text-sm opacity-75">{g.description}</div>
-              <div className="flex gap-2 mt-1">
-                <span className="badge badge-neutral badge-sm">{t(lang, `type_${g.type}`)}</span>
-                <span className="badge badge-ghost badge-sm">{t(lang, 'max_players', { n: g.maxPlayers })}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold">{g.title}</span>
+                <span className="badge badge-ghost badge-sm">{t(lang, `type_${g.type}`)}</span>
               </div>
+              <p className="text-sm text-base-content/70">{g.description}</p>
+              <p className="text-xs text-base-content/50">{t(lang, 'max_players', { n: g.maxPlayers })}</p>
             </div>
           </button>
         ))}
@@ -51,21 +53,21 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
 
       {game && (
         <Card>
-          <div className="card-body gap-4">
-            {game.type === 'talk' && (
-              <label className="flex flex-col gap-2">
-                <span className="font-bold">{t(lang, 'setup_material')}</span>
-                <textarea
-                  className="textarea w-full min-h-40 text-base"
-                  value={material}
-                  onChange={(e) => setMaterial(e.target.value)}
-                  placeholder={t(lang, 'setup_material_hint')}
-                  maxLength={4000}
-                />
-              </label>
-            )}
+          {game.type === 'talk' && (
+            <label className="flex flex-col gap-2">
+              <span className="font-medium">{t(lang, 'setup_material')}</span>
+              <textarea
+                className="textarea w-full min-h-40"
+                value={material}
+                onChange={(e) => setMaterial(e.target.value)}
+                placeholder={t(lang, 'setup_material_hint')}
+                maxLength={4000}
+              />
+            </label>
+          )}
+          <div className="flex justify-end">
             <button
-              className="btn btn-primary btn-lg self-end"
+              className="btn btn-primary"
               disabled={busy}
               onClick={() => {
                 setBusy(true);
@@ -73,7 +75,8 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
                 onCreate(game.id, material);
               }}
             >
-              ✨ {t(lang, 'setup_create')}
+              {busy && <span className="loading loading-spinner loading-sm" />}
+              {t(lang, 'setup_create')}
             </button>
           </div>
         </Card>

@@ -1,85 +1,15 @@
 /*
-  All UI themes live here. An event picks one with `theme:` in games/<id>/game.yaml
-  (or THEME= in .env to try one). Screens only use theme colours (primary, base-100, ...),
-  so adding a theme = adding one block below. Built-in daisyUI themes also work by name.
+  UI themes. An event picks one with `theme:` in games/<id>/game.yaml (or THEME= in .env).
+  Built-in daisyUI themes enabled in style.css: corporate (light), business (dark), light, dark, nord.
+  Screens use theme colours only (primary, base-100, ...), so a new theme needs no screen changes.
+
+  To add a custom theme, add a block like this and use its name in game.yaml:
+
+  @plugin "daisyui/theme" {
+    name: "brand";
+    color-scheme: light;
+    --color-primary: #1f4fd1;
+    --color-primary-content: #ffffff;
+    ...
+  }
 */
-
-/* Dark fantasy: dark wood, parchment, gold, crimson. For D&D-style quests. */
-@plugin "daisyui/theme" {
-  name: "dungeon";
-  default: true;
-  prefersdark: true;
-  color-scheme: dark;
-  --color-base-100: #1b1512;
-  --color-base-200: #251d18;
-  --color-base-300: #33281f;
-  --color-base-content: #f3e6c8;
-  --color-primary: #d9a441;
-  --color-primary-content: #1b1209;
-  --color-secondary: #b8323f;
-  --color-secondary-content: #fff1ee;
-  --color-accent: #3fa37a;
-  --color-accent-content: #04140d;
-  --color-neutral: #3a2d24;
-  --color-neutral-content: #efe2c4;
-  --color-info: #5aa9e6;
-  --color-info-content: #06131f;
-  --color-success: #4caf6e;
-  --color-success-content: #04140a;
-  --color-warning: #e8b04a;
-  --color-warning-content: #1f1404;
-  --color-error: #d64545;
-  --color-error-content: #fff0f0;
-  --radius-selector: 1rem;
-  --radius-field: 0.6rem;
-  --radius-box: 1rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 1;
-  --noise: 1;
-}
-
-/* Bright and playful. For quizzes, icebreakers, team events. */
-@plugin "daisyui/theme" {
-  name: "party";
-  color-scheme: light;
-  --color-base-100: #fff8ef;
-  --color-base-200: #ffeedd;
-  --color-base-300: #ffdcc2;
-  --color-base-content: #2a1840;
-  --color-primary: #ff4f9a;
-  --color-primary-content: #ffffff;
-  --color-secondary: #7c3aed;
-  --color-secondary-content: #ffffff;
-  --color-accent: #14b8a6;
-  --color-accent-content: #ffffff;
-  --color-neutral: #2a1840;
-  --color-neutral-content: #fff8ef;
-  --color-info: #3b82f6;
-  --color-info-content: #ffffff;
-  --color-success: #22c55e;
-  --color-success-content: #ffffff;
-  --color-warning: #f59e0b;
-  --color-warning-content: #2a1840;
-  --color-error: #ef4444;
-  --color-error-content: #ffffff;
-  --radius-selector: 2rem;
-  --radius-field: 1rem;
-  --radius-box: 1.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 2px;
-  --depth: 1;
-  --noise: 0;
-}
-
-/* Per-theme extras: heading font and background. */
-[data-theme='dungeon'] {
-  --font-display: 'Cinzel', Georgia, serif;
-  --app-bg: radial-gradient(ellipse at top, #3b2a1d 0%, #1b1512 65%);
-}
-[data-theme='party'] {
-  --font-display: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
-  --app-bg: linear-gradient(135deg, #fff8ef 0%, #ffe3f0 50%, #e9e3ff 100%);
-}

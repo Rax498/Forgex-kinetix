@@ -62,7 +62,7 @@ export const QuestGameSchema = GameMetaSchema.extend({
 });
 export type QuestGame = z.infer<typeof QuestGameSchema>;
 
-const HeroText = z.object({ name: Text, description: Text, icon: z.string().default('⭐') });
+const HeroText = z.object({ name: Text, description: Text, icon: z.string().default('') });
 export const SceneSchema = z.object({
   id: z.string(),
   title: Text,

@@ -4,10 +4,10 @@ intro: >-
   must save their fishing village before the water swallows it.
 
 heroes:
-  warrior: { name: Warrior, icon: "⚔️", description: "Strong and brave. Power: stop a friend losing a heart." }
-  trickster: { name: Trickster, icon: "🗡️", description: "Quick and sly. Power: roll twice, keep the better." }
-  healer: { name: Healer, icon: "🌿", description: "Calm and kind. Power: restore a heart." }
-  seer: { name: Seer, icon: "🔮", description: "Sharp and watchful. Power: get one true clue." }
+  warrior: { name: Warrior, description: "Strong and brave. Power: stop a friend losing a heart." }
+  trickster: { name: Trickster, description: "Quick and sly. Power: roll twice, keep the better." }
+  healer: { name: Healer, description: "Calm and kind. Power: restore a heart." }
+  seer: { name: Seer, description: "Sharp and watchful. Power: get one true clue." }
 
 items:
   temple_key: Temple key

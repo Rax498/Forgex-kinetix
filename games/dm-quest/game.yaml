@@ -3,9 +3,8 @@ id: dm-quest
 type: quest
 title: The Angry Sea Spirit
 description: A D&D-style team adventure. The AI is your Dungeon Master; work together to save the village.
-icon: "🐉"
 world: village
-theme: dungeon       # UI look; see apps/web/src/themes.css
+theme: business     # UI look: a daisyUI theme name (see apps/web/src/themes.css)
 playScenes: 2        # demo: 2; full game: 4
 maxPlayers: 5
 heroes:

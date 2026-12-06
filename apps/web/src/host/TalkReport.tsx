@@ -6,14 +6,18 @@ import { Card, VerdictBadge } from '../ui';
 export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; hostKey: string | null; onNewGame: () => void }) {
   const { lang, report } = view;
   const csvUrl = hostKey ? `/api/rooms/${view.roomId}/report.csv?key=${encodeURIComponent(hostKey)}` : null;
+  const passed = report?.rows.filter((r) => r.passed).length ?? 0;
 
   return (
-    <section className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
+    <section className="p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-4xl font-bold text-primary flex-1">📋 {t(lang, 'report_title')}</h1>
+        <div className="flex-1">
+          <h1 className="text-2xl font-semibold">{t(lang, 'report_title')}</h1>
+          <p className="text-base-content/70">{view.title}</p>
+        </div>
         {csvUrl && report && (
-          <a className="btn btn-secondary" href={csvUrl}>
-            ⬇ {t(lang, 'download_csv')}
+          <a className="btn btn-outline" href={csvUrl}>
+            {t(lang, 'download_csv')}
           </a>
         )}
         <button className="btn btn-primary" onClick={onNewGame}>
@@ -25,31 +29,44 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
         <div className="alert alert-soft">{t(lang, 'report_none')}</div>
       ) : (
         <>
+          <div className="stats stats-vertical sm:stats-horizontal w-full bg-base-100 border border-base-300 shadow-sm">
+            <div className="stat">
+              <div className="stat-title">{t(lang, 'lobby_players')}</div>
+              <div className="stat-value">{report.rows.length}</div>
+            </div>
+            <div className="stat">
+              <div className="stat-title">{t(lang, 'passed')}</div>
+              <div className="stat-value text-success">{passed}</div>
+            </div>
+            <div className="stat">
+              <div className="stat-title">{t(lang, 'retrain')}</div>
+              <div className="stat-value text-error">{report.rows.length - passed}</div>
+            </div>
+            <div className="stat">
+              <div className="stat-title">{t(lang, 'report_pass_mark_label')}</div>
+              <div className="stat-value">{report.passPercent}%</div>
+            </div>
+          </div>
+
           <div className="grid md:grid-cols-[2fr_1fr] gap-6">
-            <Card>
-              <div className="card-body">
-                <h2 className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'report_summary')}</h2>
-                <p className="text-lg leading-relaxed">{report.summary}</p>
-              </div>
+            <Card title={t(lang, 'report_summary')}>
+              <p className="leading-relaxed">{report.summary}</p>
             </Card>
-            <Card>
-              <div className="card-body">
-                <h2 className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'report_weak')}</h2>
-                {report.weakPoints.length ? (
-                  <ul className="list-disc list-inside space-y-1">
-                    {report.weakPoints.map((w) => (
-                      <li key={w}>{w}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="opacity-60">—</p>
-                )}
-              </div>
+            <Card title={t(lang, 'report_weak')}>
+              {report.weakPoints.length ? (
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {report.weakPoints.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-base-content/60">-</p>
+              )}
             </Card>
           </div>
 
-          <Card>
-            <div className="card-body overflow-x-auto">
+          <Card title={t(lang, 'report_people')}>
+            <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
@@ -63,18 +80,13 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                   {[...report.rows]
                     .sort((a, b) => b.percent - a.percent)
                     .map((r) => (
-                      <tr key={r.playerId}>
-                        <td className="font-bold">{r.name}</td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <progress className={`progress w-24 ${r.passed ? 'progress-success' : 'progress-error'}`} value={r.percent} max={100} />
-                            <span>
-                              {r.score}/{r.max} ({r.percent}%)
-                            </span>
-                          </div>
+                      <tr key={r.playerId} className="align-top">
+                        <td className="font-medium">{r.name}</td>
+                        <td className="tabular-nums">
+                          {r.score}/{r.max} <span className="text-base-content/60">({r.percent}%)</span>
                         </td>
                         <td>
-                          <span className={`badge ${r.passed ? 'badge-success' : 'badge-error'}`}>
+                          <span className={`badge badge-soft ${r.passed ? 'badge-success' : 'badge-error'}`}>
                             {t(lang, r.passed ? 'passed' : 'retrain')}
                           </span>
                         </td>
@@ -82,7 +94,7 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                           {r.answers.map((a, i) => (
                             <div key={i} className="flex items-start gap-2 text-sm">
                               <VerdictBadge verdict={a.verdict} lang={lang} />
-                              <span className="opacity-80">{a.answer || '—'}</span>
+                              <span className="text-base-content/80">{a.answer || '-'}</span>
                             </div>
                           ))}
                         </td>
@@ -90,7 +102,6 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                     ))}
                 </tbody>
               </table>
-              <p className="text-xs opacity-60">{t(lang, 'report_pass_mark', { n: report.passPercent })}</p>
             </div>
           </Card>
         </>

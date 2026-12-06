@@ -65,10 +65,10 @@ export function VoicePanel({
   if (!active) {
     return (
       <div className="flex items-center gap-2">
-        <button className="btn btn-sm btn-secondary" onClick={start}>
-          🎙️ {t(lang, 'voice_start')}
-        </button>
         {error && <span className="text-error text-xs max-w-56">{t(lang, `error_${error}`)}</span>}
+        <button className="btn btn-sm btn-primary" onClick={start}>
+          {t(lang, 'voice_start')}
+        </button>
       </div>
     );
   }
@@ -76,21 +76,22 @@ export function VoicePanel({
   const tone = { connecting: 'badge-ghost', listening: 'badge-success', thinking: 'badge-warning', speaking: 'badge-info' }[
     status as 'connecting' | 'listening' | 'thinking' | 'speaking'
   ];
+  const caption = status === 'speaking' ? said?.text : heard?.text;
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <span className={`badge ${tone} ${status === 'listening' ? 'animate-pulse' : ''}`}>
-        {status === 'connecting' && <span className="loading loading-dots loading-xs mr-1" />}
-        🎙️ {t(lang, `voice_status_${status}`)}
+    <div className="flex items-center gap-2">
+      <span className={`badge badge-soft ${tone}`}>
+        {status === 'connecting' && <span className="loading loading-spinner loading-xs" />}
+        {t(lang, `voice_status_${status}`)}
       </span>
-      {(heard || said) && (
-        <span className="text-xs opacity-80 max-w-80 truncate" title={`${heard?.text ?? ''} / ${said?.text ?? ''}`}>
-          {status === 'speaking' ? `🔊 ${said?.text ?? ''}` : `👂 ${heard?.text ?? ''}`}
+      {caption && (
+        <span className="text-xs text-base-content/70 max-w-72 truncate hidden md:inline" title={caption}>
+          {caption}
         </span>
       )}
-      <button className="btn btn-xs" onClick={() => call.toggleMute()}>
-        {muted ? `🔇 ${t(lang, 'voice_unmute')}` : t(lang, 'voice_mute')}
+      <button className="btn btn-xs btn-ghost" onClick={() => call.toggleMute()}>
+        {muted ? t(lang, 'voice_unmute') : t(lang, 'voice_mute')}
       </button>
-      <button className="btn btn-xs btn-error btn-outline" onClick={() => call.end()}>
+      <button className="btn btn-xs btn-ghost" onClick={() => call.end()}>
         {t(lang, 'voice_stop')}
       </button>
     </div>

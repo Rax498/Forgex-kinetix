@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import type { HostView } from '@app/shared';
 import { t } from '../i18n';
-import { Card, ErrorAlert, PlayerChip } from '../ui';
+import { Card, ErrorAlert, PlayerRow } from '../ui';
 
 export function Lobby({ view, error, onStart }: { view: HostView; error: string | null; onStart: () => void }) {
   const [qr, setQr] = useState('');
@@ -12,62 +12,55 @@ export function Lobby({ view, error, onStart }: { view: HostView; error: string 
   }, [view.joinUrl]);
   const { lang } = view;
   const preparing = view.phase === 'preparing';
-  const ready =
-    !preparing && view.players.length > 0 && (view.kind !== 'quest' || view.players.every((p) => p.roleName));
+  const ready = !preparing && view.players.length > 0 && (view.kind !== 'quest' || view.players.every((p) => p.roleName));
   const about = view.kind === 'quest' ? view.intro : view.briefing;
 
   return (
-    <section className="grid lg:grid-cols-[auto_1fr] gap-8 p-6 md:p-10 max-w-6xl mx-auto">
+    <section className="grid lg:grid-cols-[320px_1fr] gap-6 p-6 max-w-6xl mx-auto">
       <Card>
-        <div className="card-body items-center text-center">
-          <h2 className="card-title font-display">{t(lang, 'lobby_scan')}</h2>
-          {qr && <img src={qr} alt="QR code" className="rounded-box bg-white p-2 w-64" />}
-          <div className="text-xs uppercase tracking-widest opacity-60 mt-2">{t(lang, 'room_code')}</div>
-          <div className="font-display text-5xl font-bold tracking-[0.3em] text-primary">{view.roomId}</div>
-          <code className="text-xs opacity-50 break-all">{view.joinUrl}</code>
+        <div className="flex flex-col items-center text-center gap-3">
+          <span className="text-sm text-base-content/70">{t(lang, 'lobby_scan')}</span>
+          {qr && <img src={qr} alt="QR code" className="rounded-box border border-base-300 bg-white p-2 w-60" />}
+          <span className="text-xs uppercase tracking-wide text-base-content/60">{t(lang, 'room_code')}</span>
+          <span className="text-4xl font-semibold tracking-[0.3em]">{view.roomId}</span>
+          <code className="text-xs text-base-content/50 break-all">{view.joinUrl}</code>
         </div>
       </Card>
 
       <Card>
-        <div className="card-body">
-          <h1 className="font-display text-4xl font-bold text-primary">{view.title}</h1>
-          {preparing ? (
-            <div className="alert alert-info alert-soft">
-              <span className="loading loading-dots loading-md" />
-              <div>
-                <div className="font-bold">{t(lang, 'preparing')}</div>
-                <div className="text-sm opacity-80">{t(lang, 'preparing_hint')}</div>
-              </div>
+        <h1 className="text-2xl font-semibold">{view.title}</h1>
+        {preparing ? (
+          <div className="flex items-center gap-3 text-base-content/80">
+            <span className="loading loading-spinner loading-sm" />
+            <div>
+              <div className="font-medium">{t(lang, 'preparing')}</div>
+              <div className="text-sm text-base-content/60">{t(lang, 'preparing_hint')}</div>
             </div>
-          ) : (
-            about && <p className="opacity-80 text-lg">{about}</p>
-          )}
-
-          <div className="divider">
-            {t(lang, 'lobby_players')} <span className="badge badge-primary">{view.players.length}</span>
           </div>
-          {view.players.length === 0 && (
-            <p className="text-center opacity-60">
-              <span className="loading loading-dots loading-md mr-2 align-middle" />
-              {t(lang, 'lobby_none')}
-            </p>
-          )}
-          <div className="grid sm:grid-cols-2 gap-2">
+        ) : (
+          about && <p className="text-base-content/80">{about}</p>
+        )}
+
+        <div className="divider my-1 text-sm">
+          {t(lang, 'lobby_players')} ({view.players.length})
+        </div>
+        {view.players.length === 0 ? (
+          <p className="text-sm text-base-content/60">{t(lang, 'lobby_none')}</p>
+        ) : (
+          <div className="grid sm:grid-cols-2 gap-1">
             {view.players.map((p) => (
-              <div key={p.id} className="bg-base-300/60 rounded-box animate-rise">
-                <PlayerChip p={p} lang={lang} />
-              </div>
+              <PlayerRow key={p.id} p={p} lang={lang} />
             ))}
           </div>
-          <ErrorAlert lang={lang} code={error} />
-          <div className="card-actions justify-end items-center mt-4">
-            {view.kind === 'quest' && !ready && view.players.length > 0 && (
-              <span className="text-sm opacity-60">{t(lang, 'lobby_need_heroes')}</span>
-            )}
-            <button className="btn btn-primary btn-lg" disabled={!ready} onClick={onStart}>
-              ▶ {t(lang, 'lobby_start')}
-            </button>
-          </div>
+        )}
+        <ErrorAlert lang={lang} code={error} />
+        <div className="flex items-center justify-end gap-3 mt-2">
+          {view.kind === 'quest' && !ready && view.players.length > 0 && (
+            <span className="text-sm text-base-content/60">{t(lang, 'lobby_need_heroes')}</span>
+          )}
+          <button className="btn btn-primary" disabled={!ready} onClick={onStart}>
+            {t(lang, 'lobby_start')}
+          </button>
         </div>
       </Card>
     </section>

@@ -11,6 +11,7 @@ function createClaudeLlm(name: string, client: MessagesClient, model: string, ef
   return {
     name,
     async generate(req: AiRequest) {
+      const t0 = Date.now();
       const response = await client.messages.create({
         model,
         max_tokens: req.maxTokens ?? 4000,
@@ -18,6 +19,8 @@ function createClaudeLlm(name: string, client: MessagesClient, model: string, ef
         messages: [{ role: 'user', content: req.prompt }],
         output_config: { effort, format: { type: 'json_schema', schema: req.jsonSchema } },
       });
+      const u = response.usage;
+      console.log(`[ai] ${req.name} ${model}: ${u.input_tokens} in, ${u.output_tokens} out (incl. thinking), ${Date.now() - t0} ms`);
       if (response.stop_reason === 'refusal') throw new Error('model refused');
       if (response.stop_reason === 'max_tokens') throw new Error('hit max_tokens');
       const text = response.content.find((b) => b.type === 'text');

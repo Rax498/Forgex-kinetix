@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { HostView } from '@app/shared';
 import { useConnection } from '../connection';
 import { pack, t } from '../i18n';
-import { AiBadge, ResultBanner, useTheme } from '../ui';
+import { AiBadge, ResultCard, useTheme } from '../ui';
 import { Lobby } from './Lobby';
 import { QuestTable } from './QuestTable';
 import { Setup } from './Setup';
@@ -87,7 +87,7 @@ export function Host() {
   if (!current) {
     return (
       <main className="min-h-screen grid place-items-center">
-        <span className="loading loading-ring loading-lg text-primary" />
+        <span className="loading loading-spinner loading-md" />
       </main>
     );
   }
@@ -100,27 +100,32 @@ export function Host() {
 
   return (
     <main className="min-h-screen">
-      <header className="navbar bg-base-200/70 backdrop-blur border-b border-base-300 px-4 gap-2 flex-wrap">
-        <div className="flex-1 gap-3 flex items-center flex-wrap">
-          <span className="font-display text-xl font-bold text-primary">{current.appName}</span>
-          <span className="badge badge-neutral hidden sm:inline-flex">{current.title}</span>
-          <span className="badge badge-outline font-mono">{current.roomId}</span>
+      <header className="navbar bg-base-100 border-b border-base-300 px-4 gap-3 flex-wrap">
+        <div className="flex-1 flex items-center gap-3 flex-wrap min-w-0">
+          <span className="font-semibold">{current.appName}</span>
+          <span className="text-base-content/40 hidden sm:inline">/</span>
+          <span className="text-base-content/80 hidden sm:inline truncate">{current.title}</span>
+          <span className="badge badge-ghost font-mono">{current.roomId}</span>
           <AiBadge view={current} />
-          {!connected && <span className="badge badge-warning">{t(lang, 'connecting')}</span>}
+          {!connected && <span className="badge badge-warning badge-soft">{t(lang, 'connecting')}</span>}
         </div>
         {/* Voice once the session runs, so the agent opens with the briefing or current situation. */}
-        {!ended && current.phase !== 'lobby' && current.phase !== 'preparing' && <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />}
-        <label className="label cursor-pointer gap-2">
-          <span className="text-sm">🔊 {t(lang, 'read_aloud')}</span>
-          <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />
-        </label>
+        {!ended && current.phase !== 'lobby' && current.phase !== 'preparing' && (
+          <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />
+        )}
+        {!voiceOn && (
+          <label className="label cursor-pointer gap-2 text-sm">
+            {t(lang, 'read_aloud')}
+            <input type="checkbox" className="toggle toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />
+          </label>
+        )}
         {ended ? (
           <button className="btn btn-sm btn-primary" onClick={newSession}>
             {t(lang, 'new_game')}
           </button>
         ) : (
-          <button className="btn btn-sm btn-error btn-outline" onClick={() => setConfirmEnd(true)}>
-            ⏹ {t(lang, 'end_game')}
+          <button className="btn btn-sm btn-ghost text-error" onClick={() => setConfirmEnd(true)}>
+            {t(lang, 'end_game')}
           </button>
         )}
       </header>
@@ -131,7 +136,7 @@ export function Host() {
         <TalkReport view={current} hostKey={saved.hostKey} onNewGame={newSession} />
       ) : ended ? (
         <section className="p-6 max-w-4xl mx-auto">
-          <ResultBanner view={current} onNewGame={newSession} />
+          <ResultCard view={current} onNewGame={newSession} />
         </section>
       ) : current.kind === 'quest' ? (
         <QuestTable view={current} onSkip={skip} onSpeak={speak} />
@@ -154,7 +159,7 @@ export function Host() {
                   setConfirmEnd(false);
                 }}
               >
-                ⏹ {t(lang, 'end_game')}
+                {t(lang, 'end_game')}
               </button>
             </div>
           </div>

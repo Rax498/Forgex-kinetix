@@ -1,4 +1,5 @@
-// Laptop Speak button: hold to talk, release to send the answer for whoever's turn it is.
+// Laptop Speak button (browser speech, fallback when Hey Koala voice is off):
+// hold to talk, release to send the answer for whoever's turn it is.
 import { pack, t } from '../i18n';
 import { useSpeech } from '../speech';
 
@@ -8,14 +9,14 @@ export function SpeakButton({ lang, playerName, onText }: { lang: string; player
   return (
     <div className="space-y-2">
       <button
-        className={`btn btn-block btn-lg ${speech.listening ? 'btn-error animate-pulse' : 'btn-secondary'}`}
+        className={`btn btn-block ${speech.listening ? 'btn-error' : 'btn-outline'}`}
         onPointerDown={speech.start}
         onPointerUp={speech.stop}
         onPointerLeave={() => speech.listening && speech.stop()}
       >
-        🎤 {speech.listening ? t(lang, 'listening') : t(lang, 'speak_for', { name: playerName })}
+        {speech.listening ? t(lang, 'listening') : t(lang, 'speak_for', { name: playerName })}
       </button>
-      {speech.text && <div className="text-sm italic opacity-80 text-center">“{speech.text}”</div>}
+      {speech.text && <p className="text-sm italic text-base-content/70 text-center">"{speech.text}"</p>}
     </div>
   );
 }

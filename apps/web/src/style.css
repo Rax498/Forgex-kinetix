@@ -1,34 +1,19 @@
 @import 'tailwindcss';
 @plugin "daisyui" {
-  themes: emerald, corporate, fantasy, synthwave, cupcake, dracula, halloween, luxury, retro;
+  themes: corporate --default, business, light, dark, nord;
 }
 @import './themes.css';
 
 body {
   min-height: 100vh;
-  background: var(--app-bg, var(--color-base-100));
-  background-attachment: fixed;
+  background: var(--color-base-200);
 }
 
-.font-display {
-  font-family: var(--font-display, inherit);
+/* New content fades in gently. */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
-
-/* Dice result pops in. */
-@keyframes roll-in {
-  0% { transform: rotate(-270deg) scale(0.3); opacity: 0; }
-  70% { transform: rotate(15deg) scale(1.1); opacity: 1; }
-  100% { transform: none; }
-}
-.animate-roll {
-  animation: roll-in 0.7s ease-out;
-}
-
-/* New story line fades in. */
-@keyframes rise-in {
-  from { transform: translateY(8px); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-.animate-rise {
-  animation: rise-in 0.4s ease-out;
+.fade-in {
+  animation: fade-in 0.25s ease-out;
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { PlayerView } from '@app/shared';
 import { useConnection } from '../connection';
 import { t } from '../i18n';
-import { ErrorAlert, useTheme } from '../ui';
+import { Avatar, ErrorAlert, useTheme } from '../ui';
 import { QuestPlayer } from './QuestPlayer';
 import { TalkPlayer } from './TalkPlayer';
 
@@ -13,7 +13,7 @@ function JoinForm({ roomId, lang, onJoin }: { roomId: string; lang?: string; onJ
   const [name, setName] = useState('');
   return (
     <form
-      className="card bg-base-200/80 shadow-2xl border border-base-300"
+      className="card bg-base-100 border border-base-300 shadow-sm"
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) onJoin(name.trim());
@@ -21,18 +21,18 @@ function JoinForm({ roomId, lang, onJoin }: { roomId: string; lang?: string; onJ
     >
       <div className="card-body gap-4">
         <div className="text-center">
-          <div className="text-xs uppercase tracking-widest opacity-60">{t(lang, 'room_code')}</div>
-          <div className="font-display text-4xl font-bold tracking-[0.3em] text-primary">{roomId}</div>
+          <div className="text-xs uppercase tracking-wide text-base-content/60">{t(lang, 'room_code')}</div>
+          <div className="text-3xl font-semibold tracking-[0.3em]">{roomId}</div>
         </div>
         <input
-          className="input input-lg w-full text-center"
+          className="input w-full"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t(lang, 'name_placeholder')}
           maxLength={20}
           autoFocus
         />
-        <button className="btn btn-primary btn-lg btn-block" disabled={!name.trim()}>
+        <button className="btn btn-primary btn-block" disabled={!name.trim()}>
           {t(lang, 'join')}
         </button>
       </div>
@@ -69,7 +69,7 @@ export function Player({ roomId }: { roomId: string }) {
             <JoinForm roomId={roomId} lang={lang} onJoin={(name) => send({ type: 'join', roomId, name })} />
           ) : (
             <div className="text-center">
-              <span className="loading loading-ring loading-lg text-primary" />
+              <span className="loading loading-spinner loading-md" />
             </div>
           )}
           <ErrorAlert lang={lang} code={error} />
@@ -83,15 +83,16 @@ export function Player({ roomId }: { roomId: string }) {
 
   return (
     <main className="min-h-screen max-w-md mx-auto pb-8">
-      <header className="navbar bg-base-200/70 backdrop-blur border-b border-base-300 px-3 sticky top-0 z-10">
-        <div className="flex-1 gap-2 flex items-center">
-          <span className="text-2xl">{me?.icon ?? '👤'}</span>
-          <div>
-            <div className="font-bold leading-tight">{view.you.name}</div>
-            <div className="text-xs opacity-60 leading-tight">{me?.roleName ?? view.title}</div>
-          </div>
+      <header className="navbar bg-base-100 border-b border-base-300 px-4 sticky top-0 z-10 gap-3">
+        <Avatar name={view.you.name} />
+        <div className="flex-1 min-w-0">
+          <div className="font-medium leading-tight truncate">{view.you.name}</div>
+          <div className="text-xs text-base-content/60 leading-tight truncate">{me?.roleName ?? view.title}</div>
         </div>
-        <span className="badge badge-primary">⭐ {me?.score ?? 0}</span>
+        <div className="text-right">
+          <div className="text-xs text-base-content/60">{t(lang, 'score')}</div>
+          <div className="font-semibold tabular-nums">{me?.score ?? 0}</div>
+        </div>
       </header>
 
       <div className="p-4 space-y-4">

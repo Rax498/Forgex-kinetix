@@ -11,6 +11,8 @@ import { buildPackTask, checkAnswerTask } from '../apps/server/src/events/talk/a
 
 const [mode = 'quest', arg] = process.argv.slice(2);
 const lang = loadLanguage(config.lang);
+// AI_CHECK_MODEL=<openrouter model id> tries another model without changing .env.
+if (process.env.AI_CHECK_MODEL) config.openrouterModel = process.env.AI_CHECK_MODEL;
 const llm = createLlm(config.llm);
 console.log(`provider: ${llm.name}  effort: ${config.aiEffort}\n`);
 

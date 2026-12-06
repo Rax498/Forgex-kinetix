@@ -12,9 +12,9 @@ export const GameMetaSchema = z.object({
   type: z.enum(EVENT_TYPES),
   title: Text,
   description: Text,
-  icon: z.string().default('🎲'),
+  icon: z.string().default(''),
   /** UI theme name, defined in apps/web/src/themes.css (or a built-in daisyUI theme). */
-  theme: z.string().default('dungeon'),
+  theme: z.string().default('corporate'),
   maxPlayers: z.number().int().min(1).default(8),
 });
 export type GameMeta = z.infer<typeof GameMetaSchema>;

@@ -130,7 +130,7 @@
     "talk_answering": "{name} is answering",
     "talk_checking": "Checking the answer…",
     "talk_reporting": "Writing the report…",
-    "answer_placeholder": "Type your answer, or tap 🎤 to speak",
+    "answer_placeholder": "Type your answer, or tap Speak",
     "my_result": "Your result",
     "verdict_correct": "Correct",
     "verdict_partly": "Partly right",
@@ -164,6 +164,17 @@
     "error_voice_needs_public_url": "Voice needs a public https address (PUBLIC_URL, e.g. ngrok)",
     "error_voice_start_failed": "Could not start voice. Try again.",
     "error_microphone_failed": "Microphone blocked. Allow the microphone and try again.",
-    "error_connect_failed": "Could not connect voice. Try again."
+    "error_connect_failed": "Could not connect voice. Try again.",
+    "setup_subtitle": "Pick an event type. The AI host prepares it and runs it live.",
+    "last_roll": "Last roll",
+    "now": "Now answering",
+    "last_answer": "Last answer",
+    "points": "{n} points",
+    "covered": "Covered",
+    "missed": "Missed",
+    "report_people": "People",
+    "report_pass_mark_label": "Pass mark",
+    "selected": "Selected",
+    "stop": "Stop"
   }
 }

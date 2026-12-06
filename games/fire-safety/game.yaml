@@ -4,8 +4,7 @@ id: fire-safety
 type: talk
 title: Warehouse Fire Safety
 description: A 10-minute live check of fire safety rules. Each person answers a real situation.
-icon: "🧯"
-theme: emerald
+theme: corporate
 maxPlayers: 12
 prompts: 4           # situations the AI writes; with more players, they repeat
 turnSeconds: 60

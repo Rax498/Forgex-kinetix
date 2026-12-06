@@ -7,7 +7,6 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@fontsource/cinzel": "^5.3.0",
     "@heykoalaai/client": "^0.2.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
