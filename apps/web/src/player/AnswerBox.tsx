@@ -19,9 +19,13 @@ export function AnswerBox({
 }) {
   const [text, setText] = useState('');
   const [spoken, setSpoken] = useState(false);
+  // A spoken answer is sent as soon as the person stops speaking: nobody should have to tap Send
+  // after talking, and the turn timer would otherwise run out with the words still in the box.
   const speech = useSpeech(pack(lang).speechCode, (heard) => {
-    setText((prev) => (prev ? `${prev} ${heard}` : heard));
-    setSpoken(true);
+    const full = (text.trim() ? `${text.trim()} ${heard}` : heard).slice(0, 600);
+    onSend(full, 'voice');
+    setText('');
+    setSpoken(false);
   });
   const submit = () => {
     if (!text.trim()) return;

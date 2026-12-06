@@ -77,7 +77,7 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
                           </div>
                         </td>
                         <td>
-                          <span className={`badge ${r.passed ? 'badge-success' : 'badge-error'}`}>
+                          <span className={`badge whitespace-nowrap ${r.passed ? 'badge-success' : 'badge-error'}`}>
                             {t(lang, talkKey(view.style, r.passed ? 'passed' : 'retrain'))}
                           </span>
                         </td>
