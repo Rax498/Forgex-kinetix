@@ -1,0 +1,225 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Kinetix ad</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 540px; height: 960px; overflow: hidden; background: #0b1622; font-family: Inter, 'Segoe UI', system-ui, sans-serif; }
+  #stage { position: relative; width: 540px; height: 960px; overflow: hidden; }
+  .scene { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 36px 190px; }
+  .dark { background: radial-gradient(120% 80% at 50% 20%, #15324a 0%, #0b1622 60%); color: #fff; }
+  .light { background: linear-gradient(180deg, #f4f7f6 0%, #e9f1ee 100%); color: #10202c; }
+  .green { color: #12a07a; }
+  .red { color: #ff6b6b; }
+  h1 { font-size: 46px; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; text-align: center; }
+  h2 { font-size: 34px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; text-align: center; }
+  .sub { font-size: 20px; opacity: 0.8; text-align: center; margin-top: 14px; }
+  .in { opacity: 0; }
+  .caption { position: absolute; left: 28px; right: 28px; bottom: 54px; text-align: center; font-size: 21px; line-height: 1.35; font-weight: 600; }
+  .dark .caption { color: #e8f1f5; }
+  .light .caption { color: #1c2c38; }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .mark { width: 64px; height: 64px; border-radius: 16px; background: #0e7456; display: grid; place-items: center; }
+  .mark svg { width: 34px; height: 34px; }
+  .word { font-size: 60px; font-weight: 800; letter-spacing: -0.03em; }
+  .card { background: #fff; color: #10202c; border-radius: 16px; padding: 16px 20px; box-shadow: 0 12px 30px rgba(0,0,0,.25); display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 700; width: 100%; }
+  .card .x { width: 34px; height: 34px; border-radius: 50%; background: #ffe3e3; color: #e03131; display: grid; place-items: center; font-weight: 900; }
+  .stack { display: flex; flex-direction: column; gap: 16px; width: 100%; margin-top: 30px; }
+  .shot { border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.35); background: #fff; border: 1px solid rgba(0,0,0,.08); }
+  .shot img { display: block; width: 100%; }
+  .phone { width: 250px; height: 520px; border-radius: 36px; border: 10px solid #0b1622; overflow: hidden; background: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.45); position: relative; }
+  .phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+  .chip { background: #fff; color: #0e7456; border: 2px solid #12a07a; border-radius: 999px; padding: 10px 16px; font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .chip.solid { background: #0e7456; color: #fff; }
+  .row { display: flex; gap: 14px; width: 100%; }
+  .offer { flex: 1; background: #fff; border-radius: 18px; padding: 22px 18px; box-shadow: 0 14px 34px rgba(0,0,0,.15); text-align: center; }
+  .offer .ic { font-size: 40px; }
+  .offer b { display: block; font-size: 22px; margin-top: 10px; }
+  .offer span { display: block; font-size: 16px; opacity: .7; margin-top: 6px; }
+  .btn { margin-top: 30px; background: #12a07a; color: #fff; font-weight: 800; font-size: 24px; padding: 16px 30px; border-radius: 14px; }
+  .qr { width: 120px; height: 120px; border-radius: 14px; background:
+    conic-gradient(from 90deg at 30% 30%, #0b1622 25%, #fff 0) 0 0/24px 24px; border: 8px solid #fff; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  .people { display: grid; grid-template-columns: repeat(10, 22px); gap: 10px; margin-top: 34px; }
+  .people i { width: 22px; height: 22px; border-radius: 50%; background: #2d4a63; display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 0: every kind of room -->
+  <section class="scene dark" id="s0">
+    <div class="stack" style="margin-top: 0">
+      <div class="card in" data-in="0.1"><span style="font-size: 28px">🎓</span> A placement GD</div>
+      <div class="card in" data-in="2.1"><span style="font-size: 28px">🧯</span> A safety briefing</div>
+      <div class="card in" data-in="4.2"><span style="font-size: 28px">🏆</span> A quiz night</div>
+      <div class="card in" data-in="6.0"><span style="font-size: 28px">🎲</span> A game night</div>
+    </div>
+    <h1 class="in" data-in="7.6" style="margin-top: 34px">Every room<br /><span class="green">needs a host.</span></h1>
+    <p class="caption">A placement GD. A safety briefing. A quiz night. A game night. Every room needs a host.</p>
+  </section>
+
+  <!-- 1: the problem -->
+  <section class="scene dark" id="s1">
+    <h2 class="in" data-in="0.1">But good hosts are<br /><span class="red">hard to find.</span></h2>
+    <div class="stack">
+      <div class="card in" data-in="2.9"><span class="x">✕</span> Turns get unfair</div>
+      <div class="card in" data-in="4.4"><span class="x">✕</span> Time runs out</div>
+      <div class="card in" data-in="5.7"><span class="x">✕</span> Who really understood?</div>
+    </div>
+    <p class="caption">But good hosts are hard to find. Turns get unfair, time runs out, and nobody knows who really understood.</p>
+  </section>
+
+  <!-- 2: brand -->
+  <section class="scene light" id="s2">
+    <div class="logo in" data-in="2.4" data-pop="1">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="2" /><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5" /></svg></div>
+      <div class="word">Kinetix</div>
+    </div>
+    <p class="sub in" data-in="3.0" style="font-size: 24px; font-weight: 600">One AI host for every live room.</p>
+    <p class="caption">What if your room had a host that never gets tired? Meet Kinetix.</p>
+  </section>
+
+  <!-- 3: describe your event -->
+  <section class="scene light" id="s3">
+    <h2 class="in" data-in="0.1">Describe your event.<br /><span class="green">Kinetix plans it.</span></h2>
+    <div class="shot in" data-in="0.5" style="width: 100%; height: 470px; margin-top: 26px; position: relative">
+      <img src="shots/b5-builder-drafted.png" data-pan="0,0.42" style="position: absolute; top: 0; left: 0; width: 100%" />
+    </div>
+    <p class="caption">Just describe your event. Kinetix plans it for you: the host, the parts, the timing.</p>
+  </section>
+
+  <!-- 4: tools -->
+  <section class="scene light" id="s4">
+    <h2 class="in" data-in="0.1">Add any tools<br />you want.</h2>
+    <div class="chips">
+      <span class="chip in" data-in="0.7" data-pop="1">🔔 Buzzer</span>
+      <span class="chip in" data-in="1.4" data-pop="1">⏱️ Timer</span>
+      <span class="chip in" data-in="2.0" data-pop="1">⚖️ AI judge</span>
+      <span class="chip in" data-in="2.8" data-pop="1">🗳️ Live polls</span>
+      <span class="chip in" data-in="3.6" data-pop="1">🏆 Scores</span>
+      <span class="chip in" data-in="4.2" data-pop="1">🪙 Coin toss</span>
+      <span class="chip in" data-in="4.6" data-pop="1">🎲 Dice</span>
+      <span class="chip in" data-in="5.0" data-pop="1">🌍 World builder</span>
+    </div>
+    <div class="shot in" data-in="1.0" style="width: 100%; height: 250px; margin-top: 28px; position: relative">
+      <img src="shots/g1-tools.png" style="position: absolute; top: -200px; left: -36px; width: 112%" />
+    </div>
+    <p class="caption">Add any tools you want: a buzzer, a timer, an AI judge, live polls and scores.</p>
+  </section>
+
+  <!-- 5: phones -->
+  <section class="scene dark" id="s5">
+    <h2 class="in" data-in="0.1">Scan. Join. Play.</h2>
+    <div style="display: flex; align-items: center; gap: 22px; margin-top: 30px">
+      <div class="qr in" data-in="0.5" data-pop="1"></div>
+      <div class="phone in" data-in="1.4">
+        <img src="shots/06-phone-lobby.png" />
+        <img src="shots/b2-phone-buzz.png" class="in" data-in="3.6" />
+      </div>
+    </div>
+    <p class="sub in" data-in="4.2" style="margin-top: 22px; font-weight: 700">No app. No training.</p>
+    <p class="caption">Your people scan a code and join on their phones. No app. No training.</p>
+  </section>
+
+  <!-- 6: the host runs it -->
+  <section class="scene light" id="s6">
+    <h2 class="in" data-in="0.1">A fair turn for everyone.<br /><span class="green">Every answer judged.</span></h2>
+    <div class="shot in" data-in="0.5" style="width: 100%; height: 300px; margin-top: 24px; position: relative">
+      <img src="shots/07-start-needs-two.png" style="position: absolute; top: -40px; left: 0; width: 100%" />
+    </div>
+    <div class="chips">
+      <span class="chip solid in" data-in="1.6" data-pop="1">English</span>
+      <span class="chip in" data-in="2.2" data-pop="1">हिंदी</span>
+      <span class="chip in" data-in="2.8" data-pop="1">ಕನ್ನಡ</span>
+    </div>
+    <p class="caption">The host speaks their language, gives everyone a fair turn, waits for them to finish, and judges every answer.</p>
+  </section>
+
+  <!-- 7: report -->
+  <section class="scene light" id="s7">
+    <h2 class="in" data-in="0.1">Know who did well.<br /><span class="green">And who needs help.</span></h2>
+    <div class="shot in" data-in="0.5" style="width: 100%; height: 470px; margin-top: 26px; position: relative">
+      <img src="shots/between.png" data-pan="0.27,0.36" style="position: absolute; top: 0; left: -70px; width: 128%" />
+    </div>
+    <p class="caption">When it ends, you know exactly who did well, and who needs help.</p>
+  </section>
+
+  <!-- 8: two ways -->
+  <section class="scene light" id="s8">
+    <h2 class="in" data-in="0.1">Your event, your way.</h2>
+    <div class="row" style="margin-top: 34px">
+      <div class="offer in" data-in="0.6" data-pop="1"><div class="ic">🧩</div><b>Build it yourself</b><span>on the Kinetix platform</span></div>
+      <div class="offer in" data-in="2.2" data-pop="1"><div class="ic">🤝</div><b>We set it up</b><span>for your next event</span></div>
+    </div>
+    <p class="caption">Run it yourself on the platform, or let us set up your event for you.</p>
+  </section>
+
+  <!-- 9: close -->
+  <section class="scene dark" id="s9">
+    <div class="logo in" data-in="0.1" data-pop="1">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="2" /><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5" /></svg></div>
+      <div class="word">Kinetix</div>
+    </div>
+    <h2 class="in" data-in="0.9" style="margin-top: 26px">Your room, <span class="green">hosted.</span></h2>
+    <div class="btn in" data-in="1.8" data-pop="1">Book a demo</div>
+    <p class="sub in" data-in="2.4" style="font-size: 16px; margin-top: 22px">For colleges, trainers and event teams</p>
+  </section>
+
+</div>
+<script>
+  // Scene lengths in seconds = the voice line's spoken length + a short gap (last one holds the end card).
+  const SPEECH = [9.39, 7.91, 4.67, 6.63, 5.9, 6.03, 7.04, 4.19, 4.1, 3.18];
+  const GAP = 0.4;
+  const DUR = SPEECH.map((d, i) => d + GAP + (i === SPEECH.length - 1 ? 1.8 : 0));
+  const START = DUR.map((_, i) => DUR.slice(0, i).reduce((a, b) => a + b, 0));
+  window.TOTAL = DUR.reduce((a, b) => a + b, 0);
+  window.TIMING = { START, SPEECH, GAP };
+
+  const scenes = [...document.querySelectorAll('.scene')];
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+
+  // Draws the frame at time t (seconds). Deterministic, so frames can be captured one by one.
+  window.render = (t) => {
+    scenes.forEach((s, i) => {
+      const lt = t - START[i];
+      const d = DUR[i];
+      const on = lt >= -0.35 && lt <= d + 0.35;
+      const fade = i === 0 ? clamp(lt / 0.3 + 1) : clamp((lt + 0.35) / 0.35);
+      const out = i === scenes.length - 1 ? 1 : clamp((d + 0.35 - lt) / 0.35);
+      s.style.opacity = on ? Math.min(fade, out) : 0;
+      if (!on) return;
+      s.querySelectorAll('.in').forEach((el) => {
+        const p = ease(clamp((lt - Number(el.dataset.in || 0)) / 0.45));
+        el.style.opacity = p;
+        el.style.transform = el.dataset.pop ? `scale(${0.85 + 0.15 * p})` : `translateY(${(1 - p) * 26}px)`;
+      });
+      s.querySelectorAll('[data-pan]').forEach((el) => {
+        const [a, b] = el.dataset.pan.split(',').map(Number);
+        const p = clamp(lt / d);
+        const h = el.offsetHeight;
+        el.style.transform = `translateY(${-(a + (b - a) * p) * h}px)`;
+      });
+    });
+  };
+
+  // Opened normally: play it in real time with the voice (one audio per line, if present).
+  if (!location.search.includes('render')) {
+    const voices = SPEECH.map((_, i) => Object.assign(new Audio(`voice/line${i}.mp3`), { preload: 'auto' }));
+    let t0 = null;
+    const played = new Set();
+    const frame = (now) => {
+      if (t0 === null) t0 = now;
+      const t = (now - t0) / 1000;
+      render(Math.min(t, TOTAL));
+      START.forEach((s, i) => { if (t >= s && !played.has(i)) { played.add(i); voices[i].play().catch(() => {}); } });
+      if (t < TOTAL) requestAnimationFrame(frame);
+    };
+    document.addEventListener('click', () => requestAnimationFrame(frame), { once: true });
+    render(0.2);
+  }
+</script>
+</body>
+</html>
