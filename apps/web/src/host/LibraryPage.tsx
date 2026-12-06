@@ -6,7 +6,50 @@ import type { ActivityInfo, GameSummary, LibraryResponse } from '@app/shared';
 import { IconTile } from '../icons';
 import { t } from '../i18n';
 import { AppBar, Card, Label, PageHeader, useTheme } from '../ui';
-import { ADD_ACTIVITY_KEY, ACTIVITY_TOOLS, EVENT_TOOLS, PART_TOOLS, PLANNED_ACTIVITIES, PLANNED_TOOLS, toolIcon, type HostToolId } from './libraryData';
+import {
+  ADD_ACTIVITY_KEY,
+  ACTIVITY_GROUPS,
+  ACTIVITY_TOOLS,
+  GROUP_ICONS,
+  PLANNED_ACTIVITIES,
+  PLANNED_TOOLS,
+  TOOL_GROUPS,
+  toolIcon,
+  type HostToolId,
+} from './libraryData';
+
+/** One category: an icon, a title, a short hint, then its cards. */
+function Category({ id, children }: { id: string; children: React.ReactNode }) {
+  const Icon = GROUP_ICONS[id];
+  return (
+    <section id={`cat-${id}`} className="scroll-mt-20 space-y-3 rounded-box border border-base-300 bg-base-100/60 p-4 md:p-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="grid size-9 place-items-center rounded-field bg-primary/10 text-primary">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <h3 className="font-display text-xl font-bold">{t(lang, `libcat_${id}`)}</h3>
+        <span className="text-sm text-base-content/60">{t(lang, `libcat_${id}_hint`)}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Quick jump to a category (buttons: the app uses the address bar for its own pages). */
+function Jump({ ids }: { ids: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {ids.map((id) => {
+        const Icon = GROUP_ICONS[id];
+        return (
+          <button key={id} className="btn btn-sm btn-outline" onClick={() => document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: 'smooth' })}>
+            <Icon className="size-4" aria-hidden /> {t(lang, `libcat_${id}`)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function ToolCard({ id }: { id: HostToolId }) {
   const Icon = toolIcon(id);
@@ -134,37 +177,43 @@ export function LibraryPage() {
       <div className="mx-auto max-w-7xl space-y-12 px-4 py-8">
         <PageHeader title={t(lang, 'library_title')} subtitle={t(lang, 'library_subtitle')} />
 
+        <Jump ids={[...ACTIVITY_GROUPS, ...TOOL_GROUPS].map((g) => g.id)} />
+
         <section className="space-y-4">
           <SectionTitle icon={Blocks} title={t(lang, 'library_activities')} hint={t(lang, 'library_activities_hint')} />
-          <div className="grid gap-4 lg:grid-cols-2">
-            {(data?.activities ?? []).map((a) => (
-              <ActivityCard key={a.id} a={a} templates={games.filter((g) => g.activity === a.id)} />
-            ))}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {PLANNED_ACTIVITIES.map((p) => (
-              <Planned key={p.id} icon={<IconTile name={p.icon} />} name={t(lang, `planned_${p.id}`)} desc={t(lang, `planned_${p.id}_desc`)} next={p.next} />
-            ))}
-          </div>
+          {ACTIVITY_GROUPS.map((g) => {
+            const ready = (data?.activities ?? []).filter((a) => g.items.includes(a.id));
+            return (
+              <Category key={g.id} id={g.id}>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {ready.map((a) => (
+                    <ActivityCard key={a.id} a={a} templates={games.filter((x) => x.activity === a.id)} />
+                  ))}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {PLANNED_ACTIVITIES.filter((p) => g.planned.includes(p.id)).map((p) => (
+                    <Planned key={p.id} icon={<IconTile name={p.icon} />} name={t(lang, `planned_${p.id}`)} desc={t(lang, `planned_${p.id}_desc`)} next={p.next} />
+                  ))}
+                </div>
+              </Category>
+            );
+          })}
         </section>
 
         <section className="space-y-4">
           <SectionTitle icon={Wrench} title={t(lang, 'library_tools')} hint={t(lang, 'library_tools_hint')} />
-          <Label>{t(lang, 'library_event_tools')}</Label>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {EVENT_TOOLS.map((id) => (
-              <ToolCard key={id} id={id} />
-            ))}
-          </div>
-          <Label>{t(lang, 'library_part_tools')}</Label>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {PART_TOOLS.map((id) => (
-              <ToolCard key={id} id={id} />
-            ))}
-            {PLANNED_TOOLS.map(({ id, icon: Icon, next }) => (
-              <Planned key={id} icon={<Icon className="size-5" aria-hidden />} name={t(lang, `planned_${id}`)} desc={t(lang, `planned_${id}_desc`)} next={next} />
-            ))}
-          </div>
+          {TOOL_GROUPS.map((g) => (
+            <Category key={g.id} id={g.id}>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {g.items.map((id) => (
+                  <ToolCard key={id} id={id} />
+                ))}
+                {PLANNED_TOOLS.filter((p) => g.planned.includes(p.id)).map(({ id, icon: Icon, next }) => (
+                  <Planned key={id} icon={<Icon className="size-5" aria-hidden />} name={t(lang, `planned_${id}`)} desc={t(lang, `planned_${id}_desc`)} next={next} />
+                ))}
+              </div>
+            </Category>
+          ))}
         </section>
 
         <Card className="border-primary/40">

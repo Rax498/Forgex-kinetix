@@ -9,11 +9,14 @@ import {
   Cloud,
   Coins,
   Dices,
+  Gamepad2,
   Gavel,
   Gift,
   Globe,
+  GraduationCap,
   ListOrdered,
   Megaphone,
+  MessagesSquare,
   Mic,
   Scale,
   Shuffle,
@@ -74,6 +77,38 @@ export const PLANNED_TOOLS: { id: string; icon: LucideIcon; next?: boolean }[] =
   { id: 'pulse', icon: Cloud },
   { id: 'checkin', icon: ClipboardCheck },
 ];
+
+// ---------- How the library page groups things (display only) ----------
+export interface Group<T> {
+  id: string;
+  /** Planned items (ids in PLANNED_ACTIVITIES / PLANNED_TOOLS). */
+  planned: string[];
+  items: T[];
+}
+/** Starting points by kind of event. */
+export const ACTIVITY_GROUPS: Group<ActivityId>[] = [
+  { id: 'hosting', items: ['open'], planned: ['qna'] },
+  { id: 'training', items: ['check'], planned: ['interview', 'roleplay'] },
+  { id: 'discussion', items: ['discussion'], planned: ['pitch', 'jam'] },
+  { id: 'games', items: ['quest', 'auction'], planned: ['teamquiz', 'cluehunt', 'storychain', 'mystery'] },
+];
+/** Host tools by what they do. */
+export const TOOL_GROUPS: Group<HostToolId>[] = [
+  { id: 'event', items: EVENT_TOOLS, planned: ['announcer', 'checkin'] },
+  { id: 'room', items: ['turns', 'timer', 'buzzer', 'poll'], planned: ['teammaker'] },
+  { id: 'score', items: ['judge', 'scoreboard', 'report'], planned: ['pulse'] },
+  { id: 'play', items: ['toss', 'dice', 'worldbuilder', 'bidclock'], planned: ['luckydraw'] },
+];
+export const GROUP_ICONS: Record<string, LucideIcon> = {
+  hosting: Mic,
+  training: GraduationCap,
+  discussion: MessagesSquare,
+  games: Gamepad2,
+  event: Sparkles,
+  room: Timer,
+  score: Trophy,
+  play: Coins,
+};
 
 /** The library page asks the builder to open with an activity added (passed through sessionStorage). */
 export const ADD_ACTIVITY_KEY = 'builder-add-activity';

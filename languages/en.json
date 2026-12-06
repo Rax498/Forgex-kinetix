@@ -559,6 +559,22 @@
     "voice_err_mic": "The microphone is blocked. Allow microphone access for this site, then tap the mic again.",
     "voice_err_network": "Voice typing needs internet. Check your connection, or type your answer.",
     "voice_err_other": "Voice typing stopped. Tap the mic to try again, or type your answer.",
-    "talk_late": "late, not scored"
+    "talk_late": "late, not scored",
+    "libcat_hosting": "Hosting",
+    "libcat_hosting_hint": "Just the host with the room: talk, Q&A, keep it lively.",
+    "libcat_training": "Quizzes and training",
+    "libcat_training_hint": "Questions, checks and practice; one by one or buzzer.",
+    "libcat_discussion": "Group discussions",
+    "libcat_discussion_hint": "Everyone speaks; the host moderates and gives feedback.",
+    "libcat_games": "Games",
+    "libcat_games_hint": "Story adventures, auctions and team games.",
+    "libcat_event": "Whole event",
+    "libcat_event_hint": "Work across every part of the event.",
+    "libcat_room": "Run the room",
+    "libcat_room_hint": "Who speaks, when, and how everyone joins in.",
+    "libcat_score": "Judge and score",
+    "libcat_score_hint": "Right or wrong, points and the report.",
+    "libcat_play": "Chance and play",
+    "libcat_play_hint": "Coins, dice, story worlds and bidding."
   }
 }
