@@ -14,9 +14,22 @@ export function Card({ title, className = '', children }: { title?: string; clas
   return (
     <div className={`card bg-base-100 border border-base-300 shadow-sm ${className}`}>
       <div className="card-body gap-3">
-        {title && <h3 className="text-xs font-semibold uppercase tracking-wide text-base-content/60">{title}</h3>}
+        {title && <h3 className="t-label">{title}</h3>}
         {children}
       </div>
+    </div>
+  );
+}
+
+/** Title block at the top of a screen: title, optional subtitle, actions on the right. */
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="space-y-1">
+        <h1 className="t-page">{title}</h1>
+        {subtitle && <p className="t-muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -45,7 +58,7 @@ export function SceneCard({ view }: { view: QuestView }) {
   if (!s) return null;
   return (
     <Card title={t(view.lang, 'scene', s)}>
-      <h2 className="text-2xl font-semibold">{s.title}</h2>
+      <h2 className="t-page">{s.title}</h2>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span>
           <span className="text-base-content/60">{t(view.lang, 'goal')}:</span> {s.goal}
@@ -141,10 +154,12 @@ export function ErrorAlert({ lang, code }: { lang?: string; code: string | null 
 }
 
 export function AiBadge({ view }: { view: BaseView }) {
-  return view.aiStatus === 'offline' ? (
-    <span className="badge badge-warning badge-soft">{t(view.lang, 'ai_offline')}</span>
-  ) : (
-    <span className="badge badge-success badge-soft">{t(view.lang, 'ai_ok')}</span>
+  const off = view.aiStatus === 'offline';
+  return (
+    <span className={`inline-flex items-center gap-1 ${off ? 'text-warning' : 'text-success'}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current" />
+      {t(view.lang, off ? 'ai_offline' : 'ai_ok')}
+    </span>
   );
 }
 
@@ -183,7 +198,7 @@ export function ResultCard({ view, onNewGame }: { view: BaseView; onNewGame?: ()
   return (
     <Card>
       <div className="text-center space-y-4 py-4">
-        <h1 className={`text-3xl font-semibold ${tone}`}>{t(view.lang, `result_${view.result ?? 'stopped'}`)}</h1>
+        <h1 className={`t-page ${tone}`}>{t(view.lang, `result_${view.result ?? 'stopped'}`)}</h1>
         <div className="overflow-x-auto">
           <table className="table max-w-md mx-auto">
             <tbody>

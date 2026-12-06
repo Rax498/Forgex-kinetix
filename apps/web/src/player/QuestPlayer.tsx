@@ -9,7 +9,7 @@ function HeroPicker({ view, onPick }: { view: QuestPlayerView; onPick: (hero: He
   const { lang } = view;
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t(lang, 'pick_hero')}</h2>
+      <h2 className="t-page">{t(lang, 'pick_hero')}</h2>
       <div className="space-y-2">
         {view.heroes.map((h) => {
           const mine = view.hero === h.id;
@@ -25,7 +25,7 @@ function HeroPicker({ view, onPick }: { view: QuestPlayerView; onPick: (hero: He
             >
               <div className="card-body p-4 gap-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold">{h.name}</span>
+                  <span className="t-section">{h.name}</span>
                   {mine && <span className="badge badge-primary badge-sm">{t(lang, 'selected')}</span>}
                 </div>
                 <div className="text-sm text-base-content/70">{taken ? t(lang, 'taken_by', { name: h.takenBy! }) : h.description}</div>
@@ -61,7 +61,7 @@ export function QuestPlayer({
         <div className="card bg-base-100 border border-primary shadow-sm fade-in">
           <div className="card-body p-4 gap-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{t(lang, 'your_turn')}</h2>
+              <h2 className="t-section text-primary">{t(lang, 'your_turn')}</h2>
               <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />
             </div>
             <AnswerBox lang={lang} placeholder={t(lang, 'action_placeholder')} sendLabel={t(lang, 'send')} ideas={view.ideas} onSend={onAct} />

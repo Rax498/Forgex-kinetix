@@ -1,12 +1,54 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 @plugin "daisyui" {
   themes: corporate --default, business, light, dark, nord;
 }
 @import './themes.css';
 
+/* Inter everywhere; tabular numbers for scores and timers. */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+:root {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
 body {
   min-height: 100vh;
   background: var(--color-base-200);
+}
+
+/* Type scale: one place for the hierarchy used across screens. */
+.t-page {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.t-section {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.t-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+}
+.t-muted {
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+}
+.t-display {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 550;
+  letter-spacing: -0.02em;
 }
 
 /* New content fades in gently. */
@@ -16,4 +58,17 @@ body {
 }
 .fade-in {
   animation: fade-in 0.25s ease-out;
+}
+
+/* Live voice dot. */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: pulse-dot 1.4s ease-in-out infinite;
 }

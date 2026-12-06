@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { HostView } from '@app/shared';
 import { useConnection } from '../connection';
 import { pack, t } from '../i18n';
+import { PlusIcon, SpeakerIcon, StopIcon } from '../icons';
 import { AiBadge, ResultCard, useTheme } from '../ui';
 import { Lobby } from './Lobby';
 import { QuestTable } from './QuestTable';
@@ -100,34 +101,46 @@ export function Host() {
 
   return (
     <main className="min-h-screen">
-      <header className="navbar bg-base-100 border-b border-base-300 px-4 gap-3 flex-wrap">
-        <div className="flex-1 flex items-center gap-3 flex-wrap min-w-0">
-          <span className="font-semibold">{current.appName}</span>
-          <span className="text-base-content/40 hidden sm:inline">/</span>
-          <span className="text-base-content/80 hidden sm:inline truncate">{current.title}</span>
-          <span className="badge badge-ghost font-mono">{current.roomId}</span>
-          <AiBadge view={current} />
-          {!connected && <span className="badge badge-warning badge-soft">{t(lang, 'connecting')}</span>}
+      <header className="sticky top-0 z-20 bg-base-100/95 backdrop-blur border-b border-base-300">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center gap-4">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-field bg-primary text-primary-content grid place-items-center font-semibold text-sm">
+              {current.appName.slice(0, 1)}
+            </div>
+            <div className="min-w-0 leading-tight">
+              <div className="font-semibold truncate">{current.title}</div>
+              <div className="text-xs t-muted flex items-center gap-2">
+                <span>{current.appName}</span>
+                <span>·</span>
+                <span className="font-mono">{t(lang, 'room_short', { code: current.roomId })}</span>
+                <span>·</span>
+                <AiBadge view={current} />
+                {!connected && <span className="text-warning">{t(lang, 'connecting')}</span>}
+              </div>
+            </div>
+          </div>
+          {/* Voice once the session runs, so the agent opens with the briefing or current situation. */}
+          {!ended && current.phase !== 'lobby' && current.phase !== 'preparing' && (
+            <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />
+          )}
+          {!voiceOn && (
+            <label className="hidden md:flex items-center gap-2 text-sm cursor-pointer t-muted" title={t(lang, 'read_aloud')}>
+              <SpeakerIcon size={16} />
+              <input type="checkbox" className="toggle toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />
+            </label>
+          )}
+          {ended ? (
+            <button className="btn btn-sm btn-primary gap-2" onClick={newSession}>
+              <PlusIcon size={16} />
+              {t(lang, 'new_game')}
+            </button>
+          ) : (
+            <button className="btn btn-sm btn-ghost border border-base-300 gap-2" onClick={() => setConfirmEnd(true)}>
+              <StopIcon size={14} />
+              {t(lang, 'end_game')}
+            </button>
+          )}
         </div>
-        {/* Voice once the session runs, so the agent opens with the briefing or current situation. */}
-        {!ended && current.phase !== 'lobby' && current.phase !== 'preparing' && (
-          <VoicePanel lang={lang} roomId={current.roomId} hostKey={saved.hostKey} onActive={setVoiceOn} />
-        )}
-        {!voiceOn && (
-          <label className="label cursor-pointer gap-2 text-sm">
-            {t(lang, 'read_aloud')}
-            <input type="checkbox" className="toggle toggle-sm" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />
-          </label>
-        )}
-        {ended ? (
-          <button className="btn btn-sm btn-primary" onClick={newSession}>
-            {t(lang, 'new_game')}
-          </button>
-        ) : (
-          <button className="btn btn-sm btn-ghost text-error" onClick={() => setConfirmEnd(true)}>
-            {t(lang, 'end_game')}
-          </button>
-        )}
       </header>
 
       {current.phase === 'preparing' || current.phase === 'lobby' ? (
@@ -147,7 +160,8 @@ export function Host() {
       {confirmEnd && (
         <dialog className="modal modal-open" onClick={() => setConfirmEnd(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-bold text-lg">{t(lang, 'end_confirm')}</h3>
+            <h3 className="t-section">{t(lang, 'end_confirm')}</h3>
+            <p className="t-muted mt-2">{t(lang, 'end_confirm_hint')}</p>
             <div className="modal-action">
               <button className="btn" onClick={() => setConfirmEnd(false)}>
                 {t(lang, 'cancel')}

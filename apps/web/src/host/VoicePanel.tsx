@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { HeyKoalaCall, type CallStatus, type TranscriptSegment } from '@heykoalaai/client';
 import { t } from '../i18n';
+import { MicIcon, MicOffIcon, PhoneOffIcon } from '../icons';
 
 export function VoicePanel({
   lang,
@@ -66,33 +67,40 @@ export function VoicePanel({
     return (
       <div className="flex items-center gap-2">
         {error && <span className="text-error text-xs max-w-56">{t(lang, `error_${error}`)}</span>}
-        <button className="btn btn-sm btn-primary" onClick={start}>
+        <button className="btn btn-sm btn-primary gap-2" onClick={start}>
+          <MicIcon size={16} />
           {t(lang, 'voice_start')}
         </button>
       </div>
     );
   }
 
-  const tone = { connecting: 'badge-ghost', listening: 'badge-success', thinking: 'badge-warning', speaking: 'badge-info' }[
+  const tone = { connecting: 'text-base-content/60', listening: 'text-success', thinking: 'text-warning', speaking: 'text-info' }[
     status as 'connecting' | 'listening' | 'thinking' | 'speaking'
   ];
   const caption = status === 'speaking' ? said?.text : heard?.text;
   return (
     <div className="flex items-center gap-2">
-      <span className={`badge badge-soft ${tone}`}>
-        {status === 'connecting' && <span className="loading loading-spinner loading-xs" />}
-        {t(lang, `voice_status_${status}`)}
-      </span>
-      {caption && (
-        <span className="text-xs text-base-content/70 max-w-72 truncate hidden md:inline" title={caption}>
-          {caption}
-        </span>
-      )}
-      <button className="btn btn-xs btn-ghost" onClick={() => call.toggleMute()}>
-        {muted ? t(lang, 'voice_unmute') : t(lang, 'voice_mute')}
+      <div className="flex items-center gap-2 rounded-field border border-base-300 bg-base-100 px-3 h-8">
+        <span className={`live-dot ${tone}`} />
+        <span className="text-sm font-medium">{t(lang, `voice_status_${status}`)}</span>
+        {caption && (
+          <span className="text-xs t-muted max-w-64 truncate hidden lg:inline border-l border-base-300 pl-2" title={caption}>
+            {caption}
+          </span>
+        )}
+      </div>
+      <button
+        className={`btn btn-sm btn-square ${muted ? 'btn-warning' : 'btn-ghost border border-base-300'}`}
+        onClick={() => call.toggleMute()}
+        title={muted ? t(lang, 'voice_unmute') : t(lang, 'voice_mute')}
+        aria-label={muted ? t(lang, 'voice_unmute') : t(lang, 'voice_mute')}
+      >
+        {muted ? <MicOffIcon size={16} /> : <MicIcon size={16} />}
       </button>
-      <button className="btn btn-xs btn-ghost" onClick={() => call.end()}>
-        {t(lang, 'voice_stop')}
+      <button className="btn btn-sm btn-error gap-2" onClick={() => call.end()}>
+        <PhoneOffIcon size={16} />
+        {t(lang, 'voice_end')}
       </button>
     </div>
   );

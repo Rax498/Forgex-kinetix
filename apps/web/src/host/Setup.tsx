@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import type { GameSummary } from '@app/shared';
 import { t } from '../i18n';
-import { Card, useTheme } from '../ui';
+import { SparkIcon } from '../icons';
+import { Card, PageHeader, useTheme } from '../ui';
 
 export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: string, prompt: string) => void }) {
   const [games, setGames] = useState<GameSummary[]>([]);
@@ -25,10 +26,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
 
   return (
     <main className="min-h-screen p-6 md:p-10 max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t(lang, 'setup_title')}</h1>
-        <p className="text-base-content/70">{t(lang, 'setup_subtitle')}</p>
-      </div>
+      <PageHeader title={t(lang, 'setup_title')} subtitle={t(lang, 'setup_subtitle')} />
 
       <div className="grid sm:grid-cols-2 gap-4">
         {games.map((g) => (
@@ -41,7 +39,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
           >
             <div className="card-body p-5 gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{g.title}</span>
+                <span className="t-section">{g.title}</span>
                 <span className="badge badge-ghost badge-sm">{t(lang, `type_${g.type}`)}</span>
               </div>
               <p className="text-sm text-base-content/70">{g.description}</p>
@@ -55,7 +53,8 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
         <Card>
           {game.type === 'talk' && (
             <label className="flex flex-col gap-2">
-              <span className="font-medium">{t(lang, 'setup_material')}</span>
+              <span className="t-section">{t(lang, 'setup_material')}</span>
+              <span className="text-sm t-muted -mt-1">{t(lang, 'setup_material_help')}</span>
               <textarea
                 className="textarea w-full min-h-40"
                 value={material}
@@ -67,7 +66,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
           )}
           <div className="flex justify-end">
             <button
-              className="btn btn-primary"
+              className="btn btn-primary gap-2"
               disabled={busy}
               onClick={() => {
                 setBusy(true);
@@ -75,7 +74,7 @@ export function Setup({ lang, onCreate }: { lang: string; onCreate: (gameId: str
                 onCreate(game.id, material);
               }}
             >
-              {busy && <span className="loading loading-spinner loading-sm" />}
+              {busy ? <span className="loading loading-spinner loading-sm" /> : <SparkIcon size={16} />}
               {t(lang, 'setup_create')}
             </button>
           </div>

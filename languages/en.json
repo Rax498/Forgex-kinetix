@@ -175,6 +175,10 @@
     "report_people": "People",
     "report_pass_mark_label": "Pass mark",
     "selected": "Selected",
-    "stop": "Stop"
+    "stop": "Stop",
+    "voice_end": "End voice",
+    "room_short": "Room {code}",
+    "end_confirm_hint": "Everyone in the room will see the session end. The report keeps what was answered so far.",
+    "setup_material_help": "The AI writes situations from this text and checks every answer against it."
   }
 }

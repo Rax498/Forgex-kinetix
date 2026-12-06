@@ -1,6 +1,7 @@
 // Answer box for phones: type, or tap Speak to dictate (where the browser supports it).
 import { useState } from 'react';
 import { pack, t } from '../i18n';
+import { MicIcon, SendIcon, StopIcon } from '../icons';
 import { useSpeech } from '../speech';
 
 export function AnswerBox({
@@ -33,7 +34,7 @@ export function AnswerBox({
     <div className="space-y-3">
       {ideas.length > 0 && (
         <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wide text-base-content/60">{t(lang, 'ideas')}</div>
+          <div className="t-label">{t(lang, 'ideas')}</div>
           {ideas.map((idea) => (
             <button key={idea} className="btn btn-sm btn-block btn-ghost border border-base-300 justify-start h-auto py-2 text-left font-normal" onClick={() => setText(idea)}>
               {idea}
@@ -52,11 +53,13 @@ export function AnswerBox({
       />
       <div className="flex gap-2">
         {speech.supported && (
-          <button className={`btn ${speech.listening ? 'btn-error' : 'btn-outline'}`} onClick={speech.listening ? speech.stop : speech.start}>
+          <button className={`btn gap-2 ${speech.listening ? 'btn-error' : 'btn-outline'}`} onClick={speech.listening ? speech.stop : speech.start}>
+            {speech.listening ? <StopIcon size={14} /> : <MicIcon size={16} />}
             {speech.listening ? t(lang, 'stop') : t(lang, 'speak')}
           </button>
         )}
-        <button className="btn btn-primary flex-1" onClick={submit} disabled={!text.trim() || speech.listening}>
+        <button className="btn btn-primary flex-1 gap-2" onClick={submit} disabled={!text.trim() || speech.listening}>
+          <SendIcon size={16} />
           {sendLabel}
         </button>
       </div>

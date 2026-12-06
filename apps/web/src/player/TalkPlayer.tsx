@@ -12,7 +12,7 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
   if (view.phase === 'preparing' || view.phase === 'lobby') {
     return (
       <Card>
-        <h2 className="text-lg font-semibold">{view.title}</h2>
+        <h2 className="t-page">{view.title}</h2>
         {view.briefing && <p className="text-base-content/80">{view.briefing}</p>}
         <p className="text-sm text-base-content/60 flex items-center gap-2">
           <span className="loading loading-spinner loading-xs" />
@@ -54,13 +54,13 @@ export function TalkPlayer({ view, onAct }: { view: TalkPlayerView; onAct: (text
         <div className={`card bg-base-100 border shadow-sm ${view.yourTurn ? 'border-primary' : 'border-base-300'}`}>
           <div className="card-body p-4 gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wide text-base-content/60">
+              <span className="t-label">
                 {t(lang, 'talk_situation', { index: prompt.index, total: prompt.total })}
               </span>
               {view.yourTurn && <Countdown seconds={seconds} totalMs={view.turn?.msTotal ?? 1} />}
             </div>
-            {view.yourTurn && <h2 className="text-lg font-semibold">{t(lang, 'your_turn')}</h2>}
-            <p className="leading-snug">{prompt.text}</p>
+            {view.yourTurn && <h2 className="t-section text-primary">{t(lang, 'your_turn')}</h2>}
+            <p className="text-lg font-medium leading-snug">{prompt.text}</p>
             {view.yourTurn && <AnswerBox lang={lang} placeholder={t(lang, 'answer_placeholder')} sendLabel={t(lang, 'send')} onSend={onAct} />}
           </div>
         </div>

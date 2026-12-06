@@ -29,8 +29,11 @@ function Home() {
     <main className="min-h-screen grid place-items-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-semibold">{info?.app ?? ''}</h1>
-          <p className="text-base-content/70">{t('en', 'home_tagline')}</p>
+          <div className="w-12 h-12 mx-auto rounded-box bg-primary text-primary-content grid place-items-center text-xl font-semibold">
+            {info?.app?.slice(0, 1) ?? ''}
+          </div>
+          <h1 className="t-page">{info?.app ?? ''}</h1>
+          <p className="t-muted">{t('en', 'home_tagline')}</p>
         </div>
         <div className="card bg-base-100 border border-base-300 shadow-sm">
           <div className="card-body gap-4">

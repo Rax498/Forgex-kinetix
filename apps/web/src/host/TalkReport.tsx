@@ -1,7 +1,8 @@
 // End of a talk session: the organiser's report, with a CSV download.
 import type { TalkHostView } from '@app/shared';
 import { t } from '../i18n';
-import { Card, VerdictBadge } from '../ui';
+import { DownloadIcon, PlusIcon } from '../icons';
+import { Card, PageHeader, VerdictBadge } from '../ui';
 
 export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; hostKey: string | null; onNewGame: () => void }) {
   const { lang, report } = view;
@@ -10,20 +11,24 @@ export function TalkReport({ view, hostKey, onNewGame }: { view: TalkHostView; h
 
   return (
     <section className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex-1">
-          <h1 className="text-2xl font-semibold">{t(lang, 'report_title')}</h1>
-          <p className="text-base-content/70">{view.title}</p>
-        </div>
-        {csvUrl && report && (
-          <a className="btn btn-outline" href={csvUrl}>
-            {t(lang, 'download_csv')}
-          </a>
-        )}
-        <button className="btn btn-primary" onClick={onNewGame}>
-          {t(lang, 'new_game')}
-        </button>
-      </div>
+      <PageHeader
+        title={t(lang, 'report_title')}
+        subtitle={view.title}
+        actions={
+          <>
+            {csvUrl && report && (
+              <a className="btn btn-outline gap-2" href={csvUrl}>
+                <DownloadIcon size={16} />
+                {t(lang, 'download_csv')}
+              </a>
+            )}
+            <button className="btn btn-primary gap-2" onClick={onNewGame}>
+              <PlusIcon size={16} />
+              {t(lang, 'new_game')}
+            </button>
+          </>
+        }
+      />
 
       {!report ? (
         <div className="alert alert-soft">{t(lang, 'report_none')}</div>

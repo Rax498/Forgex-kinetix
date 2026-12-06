@@ -21,7 +21,7 @@ function JoinForm({ roomId, lang, onJoin }: { roomId: string; lang?: string; onJ
     >
       <div className="card-body gap-4">
         <div className="text-center">
-          <div className="text-xs uppercase tracking-wide text-base-content/60">{t(lang, 'room_code')}</div>
+          <div className="t-label">{t(lang, 'room_code')}</div>
           <div className="text-3xl font-semibold tracking-[0.3em]">{roomId}</div>
         </div>
         <input

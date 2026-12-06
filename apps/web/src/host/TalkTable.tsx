@@ -11,7 +11,7 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
       <div className="space-y-6">
         {prompt && (
           <Card title={t(lang, 'talk_situation', { index: prompt.index, total: prompt.total })}>
-            <p key={prompt.index} className="text-2xl leading-snug fade-in">
+            <p key={prompt.index} className="t-display fade-in">
               {prompt.text}
             </p>
           </Card>
@@ -28,7 +28,7 @@ export function TalkTable({ view, onSkip, onSpeak }: { view: TalkHostView; onSki
           <Card title={t(lang, 'last_answer')}>
             <div key={`${lastCheck.playerName}-${lastCheck.prompt}`} className="space-y-3 fade-in">
               <div className="flex items-center gap-2">
-                <span className="font-semibold">{lastCheck.playerName}</span>
+                <span className="t-section">{lastCheck.playerName}</span>
                 <VerdictBadge verdict={lastCheck.verdict} lang={lang} />
                 <span className="ml-auto text-sm text-base-content/60">
                   {t(lang, 'points', { n: lastCheck.points })}
